@@ -312,7 +312,7 @@ export const sampleVideos: { topic: string; title: string; presenter: string; mi
 // The three small tags under a slide's buttons. Every slide has three,
 // each with its own show switch; these are the words a new slide starts
 // with (and the database's column defaults).
-export const defaultSlideTags = ['501(c)(6) nonprofit', 'Every program type, statewide', 'Statewide meetings & workshops'];
+export const defaultSlideTags = ['Florida not-for-profit', 'Every program type, statewide', 'Statewide meetings & workshops'];
 
 export const welcomeSlide = {
   kicker: 'Florida Association of EMS Educators',
@@ -462,7 +462,7 @@ export const honors = {
 
 export const contact = {
   legalName: 'Florida Association of Emergency Medical Services Educators, Inc.',
-  taxStatus: '501(c)(6) not-for-profit corporation',
+  taxStatus: 'Florida not-for-profit corporation',
   address: '7901 4th St N #9219, St. Petersburg, FL 33702',
   // No public email address (board, 2026-10-21): info@faemse.org has no
   // mailbox, so every "write to us" on the site goes to the contact form.
