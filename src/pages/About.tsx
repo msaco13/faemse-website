@@ -31,7 +31,7 @@ export default function About() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
               { year: '1997', text: 'Founding educators draft the association bylaws.' },
-              { year: '1998', text: 'Bylaws adopted — FAEMSE is chartered as a Florida 501(c)(6).' },
+              { year: '1998', text: 'Bylaws adopted — FAEMSE is chartered as a Florida not-for-profit corporation.' },
               { year: 'Foundation', text: 'The companion FAEMSE Foundation, a 501(c)(3), funds EMT and paramedic scholarships statewide.' },
               { year: 'Today', text: 'A statewide network of educators, programs, and partners across every county and program type.' },
             ].map((m, i) => (
