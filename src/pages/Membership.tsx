@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PageHead from '../components/PageHead';
 import { contactPath, faq, honorary, membershipTerms, tiers } from '../content/data';
+import { billToProblem } from '../lib/invoices';
 import { repRows, type Representative } from '../lib/portal';
 import { useSettings } from '../lib/settings';
 import { supabase } from '../lib/supabase';
@@ -18,6 +19,12 @@ export default function Membership() {
   const [tier, setTier] = useState('active');
   const [kind, setKind] = useState<'join' | 'renew'>('join');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  // Pay by invoice (AJ, 2026-11-30): for schools and employers that pay by
+  // check. The application is saved as usual, then the invoices function makes
+  // and emails the invoice and the page opens it.
+  const [pay, setPay] = useState<'card' | 'invoice'>('card');
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const navigate = useNavigate();
   // Back from Stripe: ?paid=1 means the card cleared (the webhook activates
   // the membership within seconds), ?paid=0 means they backed out; the
   // application is still on file for the board either way.
@@ -28,6 +35,14 @@ export default function Membership() {
   // four for institutional (five seats) and two for corporate (three seats,
   // board 2026-11-04).
   const repCount = repRows(tier);
+
+  useEffect(() => {
+    // The portal's "Pay by invoice" link: ?invoice=1&renew=1.
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('invoice') === '1') setPay('invoice');
+    if (q.get('renew') === '1') setKind('renew');
+    if (q.get('invoice') === '1' || q.get('renew') === '1') formRef.current?.scrollIntoView({ block: 'start' });
+  }, []);
 
   useEffect(() => {
     const paid = new URLSearchParams(window.location.search).get('paid');
@@ -53,6 +68,20 @@ export default function Membership() {
       setStatus('sent');
       form.reset();
       return;
+    }
+    const bill = {
+      attn: String(data.bill_attn ?? '').trim(),
+      email: String(data.bill_email ?? '').trim(),
+      address: String(data.bill_address ?? '').trim(),
+      po: String(data.bill_po ?? '').trim(),
+    };
+    setInvoiceError(null);
+    if (pay === 'invoice') {
+      const problem = billToProblem(bill);
+      if (problem) {
+        setInvoiceError(problem);
+        return;
+      }
     }
     setStatus('sending');
     setPaidNotice(null);
@@ -90,6 +119,28 @@ export default function Membership() {
     });
     if (error) {
       setStatus('error');
+      return;
+    }
+    if (pay === 'invoice') {
+      const { data: made, error: invErr } = await supabase.functions.invoke('invoices', {
+        body: { action: 'create', application_id: id, bill },
+      });
+      const token = (made as { token?: string } | null)?.token;
+      if (token) {
+        navigate(`/invoice?t=${token}&new=1`);
+        return;
+      }
+      // The function's own words when it refused (too many today, ...).
+      let why = '';
+      try {
+        const ctx = (invErr as { context?: Response } | null)?.context;
+        why = ctx ? String(((await ctx.json()) as { error?: string }).error ?? '') : '';
+      } catch {
+        /* keep the general message */
+      }
+      setStatus('idle');
+      setInvoiceError(`${why || 'The invoice could not be made right now.'} Your application is saved; the board will follow up by email.`);
+      form.reset();
       return;
     }
     // Paid tiers go straight to the card page (board decision, 2026-09-30).
@@ -208,10 +259,10 @@ export default function Membership() {
           <p className="text-muted text-[16px] max-w-[62ch] mb-8">
             {onlineDues ? (
               <T id="membership.apply.text.pay">
-                Fill in the form and you go straight to a secure card payment page. Your membership
-                starts the moment the payment clears, and we email you a link to set up your portal
-                login. Paying by check instead? Submit the form and skip the payment page; the board
-                will follow up.
+                Fill in the form and pay on a secure card page: your membership starts the moment the
+                payment clears, and we email you a link to set up your portal login. Your school or
+                employer pays by check? Choose Pay by invoice and you get an invoice right away; the
+                membership starts when FAEMSE receives the check.
               </T>
             ) : (
               <T id="membership.apply.text">
@@ -375,9 +426,77 @@ export default function Membership() {
               </span>
               <textarea name="note" maxLength={2000} rows={3} className={input} />
             </label>
+            <fieldset className="mb-6">
+              <legend className={label}>
+                <T id="membership.form.pay.legend">How will you pay?</T>
+              </legend>
+              <div className="flex flex-wrap gap-3 mt-2" role="radiogroup" aria-label="Payment">
+                {(['card', 'invoice'] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    role="radio"
+                    aria-checked={pay === p}
+                    onClick={() => setPay(p)}
+                    className={`px-5 py-2.5 rounded-full font-bold text-[14px] border transition-colors ${
+                      pay === p ? 'bg-ink text-white border-ink' : 'bg-white text-muted border-line hover:border-ink'
+                    }`}
+                  >
+                    {p === 'invoice' ? (
+                      <T id="membership.form.pay.invoice">Pay by invoice (check)</T>
+                    ) : onlineDues ? (
+                      <T id="membership.form.pay.card">Card, now</T>
+                    ) : (
+                      <T id="membership.form.pay.later">The board follows up</T>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            {pay === 'invoice' && (
+              <fieldset className="mb-6 rounded-2xl border border-line bg-paper/60 p-5">
+                <legend className="px-2 font-disp font-bold uppercase text-[15px] tracking-[0.06em]">
+                  <T id="membership.form.bill.legend">Who should the invoice go to?</T>
+                </legend>
+                <p className="text-muted text-[13.5px] mb-4 max-w-[70ch]">
+                  <T id="membership.form.bill.text">
+                    All optional. The invoice is made out to the organization above, or to you, and emailed to you and the
+                    billing email. Your membership starts when FAEMSE receives the check.
+                  </T>
+                </p>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <label className="block">
+                    <span className={label}>
+                      <T id="membership.form.bill.attn">Attention</T>
+                    </span>
+                    <input name="bill_attn" maxLength={200} placeholder="Accounts Payable" className={input} />
+                  </label>
+                  <label className="block">
+                    <span className={label}>
+                      <T id="membership.form.bill.email">Billing email</T>
+                    </span>
+                    <input name="bill_email" type="email" maxLength={320} className={input} />
+                  </label>
+                  <label className="block sm:col-span-2">
+                    <span className={label}>
+                      <T id="membership.form.bill.address">Mailing address</T>
+                    </span>
+                    <textarea name="bill_address" maxLength={500} rows={2} className={input} />
+                  </label>
+                  <label className="block">
+                    <span className={label}>
+                      <T id="membership.form.bill.po">PO number</T>
+                    </span>
+                    <input name="bill_po" maxLength={100} className={input} />
+                  </label>
+                </div>
+              </fieldset>
+            )}
             <button type="submit" disabled={status === 'sending'} className="btn-red w-full sm:w-auto disabled:opacity-60">
               {status === 'sending' ? (
                 <T id="membership.form.submit.sending">Submitting…</T>
+              ) : pay === 'invoice' ? (
+                <T id="membership.form.submit.invoice">Create my invoice</T>
               ) : onlineDues ? (
                 <T id="membership.form.submit.pay">Continue to payment</T>
               ) : kind === 'join' ? (
@@ -393,6 +512,11 @@ export default function Membership() {
                   yours is approved, the board will follow up at the email you provided with dues
                   and account details.
                 </T>
+              </p>
+            )}
+            {invoiceError && (
+              <p className="mt-4 text-brand-redink font-semibold" role="alert">
+                {invoiceError}
               </p>
             )}
             {status === 'error' && (

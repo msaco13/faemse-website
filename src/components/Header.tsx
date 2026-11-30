@@ -120,7 +120,7 @@ export default function Header() {
         const to = e.relatedTarget as Node | null;
         if (open && to && !e.currentTarget.contains(to)) setOpen(false);
       }}
-      className={`sticky top-0 z-50 bg-[rgba(7,26,50,.86)] backdrop-blur-xl border-b border-white/10 transition-shadow ${
+      className={`print:hidden sticky top-0 z-50 bg-[rgba(7,26,50,.86)] backdrop-blur-xl border-b border-white/10 transition-shadow ${
         scrolled ? 'shadow-[0_12px_40px_rgba(4,10,22,.5)]' : ''
       }`}
     >

@@ -36,6 +36,7 @@ const DirectorGuide = lazy(() => import('./pages/DirectorGuide'));
 const Programs = lazy(() => import('./pages/Programs'));
 const Hubs = lazy(() => import('./pages/Hubs'));
 const PaymentComplete = lazy(() => import('./pages/PaymentComplete'));
+const Invoice = lazy(() => import('./pages/Invoice'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Dark placeholder the height of a page banner, so the header doesn't sit on
@@ -219,6 +220,7 @@ export default function App() {
             <Route path="/members/jobs" element={<Navigate to="/jobs" replace />} />
             <Route path="/members/:tab?" element={<Members />} />
             <Route path="/payment-complete" element={<PaymentComplete />} />
+            <Route path="/invoice" element={<Invoice />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<NotFound />} />
