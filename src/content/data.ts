@@ -463,7 +463,7 @@ export const honors = {
 export const contact = {
   legalName: 'Florida Association of Emergency Medical Services Educators, Inc.',
   taxStatus: '501(c)(6) not-for-profit corporation',
-  address: '7901 4th Street #9219, St. Petersburg, FL 33702',
+  address: '7901 4th St N #9219, St. Petersburg, FL 33702',
   // No public email address (board, 2026-10-21): info@faemse.org has no
   // mailbox, so every "write to us" on the site goes to the contact form.
   // Messages land in Admin → Inbox and notify-board emails them to the board.
