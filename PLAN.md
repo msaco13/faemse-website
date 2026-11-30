@@ -75,7 +75,7 @@ Need from Jorge: logo files, sponsor URLs, whether tiered sponsorship packages e
 ## 6. Contact & business info (verified)
 
 - Legal name: Florida Association of Emergency Medical Services Educators, Inc. — 501(c)(6)
-- Mailing: 7901 4th Street #9219, St. Petersburg, FL 33702
+- Mailing: 7901 4th St N #9219, St. Petersburg, FL 33702
 - Socials: facebook.com/flemseducators · linkedin.com/company/florida-association-of-ems-educators
   (current X link is a Wild Apricot template default — fix or drop)
 - Contact form: Name / Email / Subject / Message
