@@ -274,6 +274,13 @@ export default function Members() {
       <T id="members.card.renewform">Renew with the renewal form</T>
     </Link>
   );
+  // Pay by invoice (AJ, 2026-11-30): the membership form, set to a renewal
+  // paid by invoice.
+  const invoiceLink = (
+    <Link to="/membership?invoice=1&renew=1" className="text-[13px] font-semibold text-brand-goldsoft hover:text-white underline self-start">
+      <T id="members.card.invoice">Pay by invoice instead</T>
+    </Link>
+  );
 
   // The membership card in the banner (board, 2026-10-20): the date that
   // matters, and the pay button only when payment is due.
@@ -303,6 +310,7 @@ export default function Members() {
         <span className="text-[14px] text-[#BCCBE7]"><span className="capitalize">{profile?.tier ?? 'active'}</span> · {dollars(dues)} <T id="members.dues.peryear">a year</T></span>
         <b className="font-disp font-bold text-[30px] leading-[1.05]"><T id="members.card.paid">Paid through</T> {formatDate(exp)}</b>
         {canPayOnline ? payBtn : renewLink}
+        {invoiceLink}
         <span className="text-[13px] text-[#93A6C9]"><T id="members.card.adds">Renewing adds twelve months to your current date.</T></span>
       </>
     );
@@ -333,6 +341,7 @@ export default function Members() {
         <b className="font-disp font-bold text-[30px] leading-[1.05]"><T id="members.card.ended">Your term ended</T> {formatDate(exp)}</b>
         <span className="text-[14px] text-[#BCCBE7]"><T id="members.grace.b">Under the bylaws you keep member access for 90 days, until</T> {longDay(graceEnd(exp))}.</span>
         {canPayOnline ? payBtn : renewLink}
+        {invoiceLink}
       </>
     );
   } else if (mState === 'lapsed') {
@@ -342,6 +351,7 @@ export default function Members() {
         <b className="font-disp font-bold text-[28px] leading-[1.05]"><T id="members.lapsed.a">Your membership lapsed</T>{exp ? ` on ${formatDate(exp)}` : ''}</b>
         <span className="text-[14px] text-[#BCCBE7]"><T id="members.lapsed.pay">Pay your dues to pick up right where you left off.</T></span>
         {canPayOnline ? payBtn : renewLink}
+        {invoiceLink}
       </>
     );
   } else {

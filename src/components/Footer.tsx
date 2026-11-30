@@ -7,7 +7,7 @@ import { T } from '../lib/text';
 export default function Footer() {
   const hasNews = useHasNews();
   return (
-    <footer className="velvet bg-ink2 text-[#93A6C9] text-[14.5px] pb-8">
+    <footer className="print:hidden velvet bg-ink2 text-[#93A6C9] text-[14.5px] pb-8">
       <div className="gold-braid opacity-70" aria-hidden />
       <div className="wrap pt-16">
         <div className="grid gap-9 pb-11 border-b border-white/10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr]">

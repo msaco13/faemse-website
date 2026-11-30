@@ -76,6 +76,34 @@
   every link in an email and used up the old `/verify` links before members
   clicked. A new email with a password link follows the same rule.
 
+## Pay by invoice (AJ, 2026-11-30)
+
+- The membership form offers "Pay by invoice (check)" beside the card
+  payment; the portal's renewal card links to it. The application is saved as
+  usual, then the `invoices` edge function makes the invoice
+  (`create_invoice()`, `supabase/migrations/20261130_invoices.sql`) and emails
+  it to the applicant and the billing email. The page
+  `faemse.org/invoice?t=<token>` shows it, and once paid, the receipt
+  (`get_invoice()` answers only for the 32-character token).
+- Due on receipt. Checks are payable to the legal name on the bank account,
+  Florida Association of Emergency Medical Services Educators, Inc., mailed to
+  7901 4th St N #9219, St. Petersburg, FL 33702. Payee, address and EIN live
+  in `invoice_settings` (Admin → Inbox → Invoices → Invoice details), never in
+  this repository. No W-9 on the invoice until the tax status is cleared up.
+- A first-time member gets no login or access until an admin presses Mark
+  paid; a renewing member keeps access through the paid-through date plus the
+  90-day grace window. Mark paid makes the logins and seats people as a card
+  payment does (`complete_invoice()` runs the same
+  `complete_paid_application` / `complete_paid_org_application`, and the
+  function copies stripe-webhook's login steps: a change to one changes the
+  other), records the payment as a check, and asks "Send a receipt now?"; a
+  paid row keeps Send receipt for later, to any address. No board email on
+  Mark paid. Open invoices stay open until voided (`admin_void_invoice()`).
+- `create_invoice()` refuses after 3 invoices in an hour or 5 in a day: with
+  the board's application notice that is at most 20 emails a day.
+- `invoices` and `invoice_settings` are in locked-doors' PRIVATE list. The
+  shared rules are in `src/lib/invoices.ts`, tested in `tests/invoices.test.ts`.
+
 ## Database access rules
 
 - `scripts/locked-doors.mjs` (run nightly by the site audit) checks that an

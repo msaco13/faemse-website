@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { Application, ContactMessage, Profile } from '../../lib/portal';
 import { duesCents, formatDate } from '../../lib/portal';
+import type { InvoiceRow } from '../../lib/invoices';
 import { supabase } from '../../lib/supabase';
+import InvoicesPanel from './InvoicesPanel';
 
 // Applications and contact-form messages that still need a decision. The
 // data and the actions are the ones the old Board admin card carried at its
@@ -28,6 +30,11 @@ export default function InboxPane({
 }) {
   const [showHandled, setShowHandled] = useState(false);
   const [showDecided, setShowDecided] = useState(false);
+  // Applications waiting on an open invoice are handled under Invoices
+  // (Mark paid or Void), not with the buttons here.
+  const [invoiced, setInvoiced] = useState<Map<string, string>>(new Map());
+  const onInvoices = (rows: InvoiceRow[]) =>
+    setInvoiced(new Map(rows.filter((r) => r.status === 'open' && r.application_id).map((r) => [r.application_id as string, r.number])));
 
   // A renewal form from someone who already has a member record: one button
   // approves it and records the payment (the board clicks it once the check
@@ -80,6 +87,8 @@ export default function InboxPane({
         under People for that, then record their payment on their row.
       </p>
 
+      <InvoicesPanel members={members} onChanged={onChanged} onRows={onInvoices} />
+
       <h3 className="font-disp font-semibold uppercase text-[14px] tracking-[0.14em] text-muted mb-2">
         Applications
         {openApps.length > 0 && <span className="ml-2 text-[11px] px-2 py-0.5 rounded-full text-[#B8232D] bg-[#FDEAEB]">{openApps.length} new</span>}
@@ -112,7 +121,10 @@ export default function InboxPane({
               <span className="text-[13px] text-muted">{formatDate(a.created_at)}</span>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`text-[11px] font-bold tracking-[0.09em] uppercase px-2.5 py-1 rounded-full ${statusChip[a.status]}`}>{a.status}</span>
-                {a.status === 'new' && (
+                {a.status === 'new' && invoiced.has(a.id) && (
+                  <span className="text-[12.5px] text-brand-goldink font-semibold">Invoice {invoiced.get(a.id)} open · see Invoices above</span>
+                )}
+                {a.status === 'new' && !invoiced.has(a.id) && (
                   <>
                     {a.kind === 'renew' && memberByEmail.has(a.email.toLowerCase()) && (
                       <button onClick={() => approvePaid(a)} className="btn-outline !py-1.5 !px-3.5 text-[12.5px]" title="Records the dues payment and extends their membership a year">

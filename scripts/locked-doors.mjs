@@ -47,6 +47,8 @@ const PRIVATE = [
   ['meeting sweep runs', 'meeting_sweep_runs?select=*&limit=1'],
   ['hub check findings', 'hub_check_items?select=*&limit=1'],
   ['hub check runs', 'hub_check_runs?select=*&limit=1'],
+  ['invoices', 'invoices?select=id&limit=1'],
+  ['invoice settings (EIN)', 'invoice_settings?select=*&limit=1'],
   // Read-only functions that must return nothing to an outsider.
   ['admin member list', 'rpc/admin_list_members'],
   ['admin payment list', 'rpc/admin_list_payments'],
@@ -57,6 +59,8 @@ const PRIVATE = [
   ['event sweep state', 'rpc/event_sweep_state'],
   ['meeting sweep state', 'rpc/meeting_sweep_state'],
   ['hub check state (the hubs\' text)', 'rpc/hub_check_state'],
+  // An invoice only comes back for its own 32-character link token.
+  ['invoice without its link', 'rpc/get_invoice?p_token=00000000000000000000000000000000'],
   // The directory before board positions (renamed 2026-10-21, closed to
   // everyone; nothing calls it).
   ['old member directory', 'rpc/get_directory_before_positions'],
@@ -93,7 +97,10 @@ async function get(path) {
   }
 }
 
-const rows = (r) => (Array.isArray(r.body) ? r.body.length : 0);
+// Tables and most functions answer with a list. get_invoice answers with one
+// object, which carries a "number" when it gave an invoice away.
+const rows = (r) =>
+  Array.isArray(r.body) ? r.body.length : r.body && typeof r.body === 'object' && 'number' in r.body ? 1 : 0;
 
 let open = 0;
 let unreachable = 0;

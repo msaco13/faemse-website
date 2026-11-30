@@ -56,3 +56,12 @@ export function profileSaveArgs(profile: Loaded<unknown>, form: Record<string, u
     p_show: form.show_in_directory === 'on',
   };
 }
+
+// The invoice details FAEMSE prints on every invoice (payee, address, EIN;
+// Admin → Inbox → Invoices). One row; a missing row is a failure, so Save
+// never writes blanks over details that didn't load.
+export function invoiceSettingsRead<T>(read: Read<T>): Loaded<T> {
+  if (read.error) return { state: 'error', message: read.error.message };
+  if (!read.data) return { state: 'error', message: "The invoice details weren't found." };
+  return { state: 'loaded', value: read.data };
+}

@@ -3,7 +3,7 @@
 // check scripts/save-guards.mjs drives the real screens with the same cases.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hubBodyRead, listedInDirectory, profileRead, profileSaveArgs, type Loaded } from '../src/lib/loadGuard.ts';
+import { hubBodyRead, invoiceSettingsRead, listedInDirectory, profileRead, profileSaveArgs, type Loaded } from '../src/lib/loadGuard.ts';
 
 const failed = { message: 'Failed to fetch' };
 
@@ -85,5 +85,18 @@ describe('profile save', () => {
     const args = profileSaveArgs({ state: 'loaded', value: optedOut }, { full_name: 'Pat Member', cert_level: 'Paramedic', county: '', agency: 'TCC', show_in_directory: 'on' });
     assert.equal(args?.p_county, '');
     assert.equal(args?.p_show, true);
+  });
+});
+
+describe('invoice details', () => {
+  const details = { payee: 'Florida Association of Emergency Medical Services Educators, Inc.', address: 'FAEMSE', ein: '' };
+  test('a failed read shows an error, never a blank form', () => {
+    assert.deepEqual(invoiceSettingsRead({ data: null, error: { message: 'network' } }), { state: 'error', message: 'network' });
+  });
+  test('a missing row is a failure too', () => {
+    assert.equal(invoiceSettingsRead({ data: null, error: null }).state, 'error');
+  });
+  test('the loaded row is what the form edits', () => {
+    assert.deepEqual(invoiceSettingsRead({ data: details, error: null }), { state: 'loaded', value: details });
   });
 });
