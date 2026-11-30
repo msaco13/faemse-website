@@ -336,7 +336,7 @@ export default function PeoplePane({
               </tr>
             </thead>
             <tbody>
-              {slice.map(({ m, seats, status }) => {
+              {slice.map(({ m, seats, status, best }) => {
                 const isOpen = open === m.id;
                 return [
                   // The whole row opens the editor with a click; the keyboard
@@ -361,7 +361,23 @@ export default function PeoplePane({
                         {tierLabel[m.tier ?? ''] ?? m.tier ?? '—'}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">{m.expires_at ? shortDate(m.expires_at) : <span className="text-muted">—</span>}</td>
+                    {/* The date that covers them, the same one Status goes by: their own
+                        dues or an organization they represent, named under
+                        it in the name-and-email sizes (AJ, 2026-11-30). */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {best.date ? (
+                        <>
+                          <b className="block text-[14px] tabular-nums">{shortDate(best.date)}</b>
+                          {best.date !== m.expires_at && (
+                            <span className="block text-[12.5px] text-muted truncate max-w-[220px]" title={coveredBy(m, seats, best)}>
+                              {coveredBy(m, seats, best)}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5 text-[12.5px] text-[#1A47B8] min-w-0">
                       {seats.length ? <span className="block truncate" title={seats.map((s) => s.name).join(', ')}>{seats.map((s) => s.name).join(', ')}</span> : <span className="text-muted">—</span>}
                     </td>
