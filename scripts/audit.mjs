@@ -28,7 +28,7 @@ const PUBLIC = [
   '/', '/about', '/board', '/foundation', '/bylaws', '/membership', '/events', '/news', '/resources', '/sponsors',
   '/jobs', '/classes', '/qa', '/videos', '/program-directors', '/programs', '/hubs', '/contact',
   '/login', '/set-password', '/members', '/members/resources', '/members/sponsors', '/members/account', '/payment-complete', '/privacy', '/terms',
-  '/admin', '/admin/hubs',
+  '/admin', '/admin/hubs', '/invoice',
 ];
 const NOT_FOUND = '/this-page-does-not-exist';
 const MEMBER = ['/members', '/members/resources', '/members/sponsors', '/members/account', '/jobs', '/qa', '/hubs'];
