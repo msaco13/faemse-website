@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { welcomeSlide } from '../content/data';
 import type { Spotlight } from '../lib/postings';
+import { parseSlideBody } from '../lib/slideBody';
 import { T, useSiteText, useText } from '../lib/text';
 
 // The homepage's "one main screen that flips through": the welcome slide
@@ -287,17 +288,10 @@ export function PlayPauseIcon({ playing, size }: { playing: boolean; size: numbe
 // paragraph (line breaks kept, six lines at most). Lines that start with "- "
 // become a gold checklist in two columns, and "- Title: text" puts the title
 // in bold, so a slide like "What members get" is plain text the board edits
-// like any other slide.
+// like any other slide. A checklist line ending in a web address links its
+// title there (parseSlideBody in lib/slideBody.ts).
 function SlideBody({ body }: { body: string }) {
-  const lines = body.split('\n');
-  const items = lines
-    .filter((l) => /^\s*-\s+/.test(l))
-    .map((l) => {
-      const t = l.replace(/^\s*-\s+/, '');
-      const at = t.indexOf(': ');
-      return at > 0 ? { title: t.slice(0, at), text: t.slice(at + 2) } : { title: '', text: t };
-    });
-  const prose = lines.filter((l) => !/^\s*-\s+/.test(l)).join('\n').trim();
+  const { prose, items } = parseSlideBody(body);
   return (
     <>
       {prose && <p className="text-[18px] text-[#BCCBE7] max-w-[52ch] my-8 whitespace-pre-line line-clamp-6">{prose}</p>}
@@ -310,8 +304,25 @@ function SlideBody({ body }: { body: string }) {
                 <path d="M6 10.3l2.6 2.5L14 7.4" stroke="#F5CE5A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <span className="min-w-0 text-[14.5px] leading-snug">
-                {it.title && <b className="block text-white text-[15.5px]">{it.title}</b>}
-                <span className="text-[#BCCBE7]">{it.text}</span>
+                {it.title &&
+                  (it.href ? (
+                    <SlideLink
+                      to={it.href}
+                      className="block font-bold text-white text-[15.5px] underline decoration-brand-goldsoft/50 underline-offset-[3px] hover:decoration-brand-goldsoft"
+                    >
+                      {it.title}
+                      {!it.href.startsWith('/') && ' ↗'}
+                    </SlideLink>
+                  ) : (
+                    <b className="block text-white text-[15.5px]">{it.title}</b>
+                  ))}
+                {!it.title && it.href ? (
+                  <SlideLink to={it.href} className="text-[#BCCBE7] underline decoration-brand-goldsoft/50 underline-offset-[3px] hover:text-white">
+                    {it.text}
+                  </SlideLink>
+                ) : (
+                  <span className="text-[#BCCBE7]">{it.text}</span>
+                )}
               </span>
             </li>
           ))}
