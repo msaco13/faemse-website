@@ -68,7 +68,7 @@ const SECTIONS: Section[] = [
       { name: 'kicker', label: 'Kicker (small gold line above the headline)', type: 'text', placeholder: 'Educator of the Year · Next meeting · Program spotlight' },
       { name: 'sort_order', label: 'Order (lower shows first)', type: 'number' },
       { name: 'title', label: 'Headline (keep it under ~60 characters. Press Enter to start a new line)', type: 'textarea', required: true, span: true },
-      { name: 'body', label: 'One or two sentences. Press Enter to start a new line (the homepage shows at most six lines)', type: 'textarea', span: true },
+      { name: 'body', label: 'One or two sentences. Press Enter to start a new line (the homepage shows at most six lines). Lines starting with "- " become a checklist; "- Title: text" bolds the title, and ending that line with a web address links the title to it', type: 'textarea', span: true },
       {
         name: 'image_url',
         label: 'Photo (optional — becomes the backdrop, and the still frame behind a video)',
