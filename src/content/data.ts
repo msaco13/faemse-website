@@ -156,7 +156,7 @@ export const resourceCategories = [
   {
     category: 'State & Federal',
     links: [
-      { name: 'Florida DOH — EMS Section', url: 'https://www.floridahealth.gov/licensing-and-regulation/ems-system/index.html' },
+      { name: 'Florida DOH — EMS Section', url: 'https://www.floridahealth.gov/licensing-regulations/emergency-medical-services-system/' },
       // The Bureau's program page: approved-program map, program applications,
       // and the NREMT pass/fail rates by school (board request, Sept 2026).
       {

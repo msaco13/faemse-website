@@ -65,7 +65,7 @@ export const programs: Program[] = [
   { name: "Pinellas Technical College", city: "St. Petersburg", lat: 27.768, lon: -82.640, url: "https://www.myptc.edu", campus: [27.7608, -82.6818], short: "Pinellas Technical" },
   { name: "School of EMS – Florida", city: "St. Petersburg", lat: 27.768, lon: -82.640, url: "https://www.schoolofems.org", campus: [27.79, -82.66], short: "School of EMS" },
   { name: "Manatee Technical College", city: "Bradenton", lat: 27.499, lon: -82.575, url: "https://www.manateetech.edu" },
-  { name: "Suncoast Technical College", city: "Sarasota", lat: 27.337, lon: -82.531, url: "https://www.suncoast.edu" },
+  { name: "Suncoast Technical College", city: "Sarasota", lat: 27.337, lon: -82.531, url: "https://www.sarasotacountyschools.net/o/stcsmc" },
   { name: "Charlotte Technical College", city: "Port Charlotte", lat: 26.976, lon: -82.091, url: "https://ctc.yourcharlotteschools.net" },
   { name: "Florida SouthWestern State College", city: "Fort Myers", lat: 26.640, lon: -81.873, url: "https://www.fsw.edu", campus: [26.5512, -81.8895], short: "Florida SouthWestern" },
   { name: "Southwest Florida Public Service Academy", city: "Fort Myers", lat: 26.640, lon: -81.873, url: "https://swfpsa.org", campus: [26.6474, -81.8252], short: "SW Florida Public Service Academy" },

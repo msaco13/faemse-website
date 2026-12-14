@@ -168,7 +168,7 @@ export default function DirectorGuide() {
                 </a>
                 {' · '}
                 <a
-                  href="https://www.floridahealth.gov/licensing-and-regulation/ems-system/index.html"
+                  href="https://www.floridahealth.gov/licensing-regulations/emergency-medical-services-system/"
                   target="_blank"
                   rel="noreferrer"
                   className="text-brand-blue font-semibold hover:underline"
