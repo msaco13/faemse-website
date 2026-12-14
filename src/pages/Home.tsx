@@ -11,6 +11,7 @@ import { CONTENT_VERIFIED, honors, presidentMessage, tiers } from '../content/da
 import BoardStrip from '../components/BoardStrip';
 import { useSiteNews } from '../lib/content';
 import { backgroundEmbedUrl, isVideoFile, useSpotlights, type Spotlight } from '../lib/postings';
+import { slideFlyer } from '../lib/slideBody';
 import { slug, T, useText } from '../lib/text';
 
 function Count({ to, suffix = '' }: { to: number; suffix?: string }) {
@@ -110,6 +111,39 @@ function HeroBackdrop({ spotlight, stopped }: { spotlight: Spotlight | null; sto
   );
 }
 
+// A slide's flyer in the map's place (AJ, 2026-12-14): the flyer as the
+// organizer made it, straight, with a white edge; tapping it opens the full
+// flyer in a new tab, where it can be read, zoomed or saved.
+function SlideFlyerCard({ url, title, shown }: { url: string; title: string; shown: boolean }) {
+  const label = useText('home.hero.flyer', 'See the full flyer');
+  const newTab = useText('home.hero.flyer.newtab', '(opens in a new tab)');
+  return (
+    <div
+      aria-hidden={!shown || undefined}
+      {...(!shown ? { inert: '' } : {})}
+      className={`[grid-area:1/1] self-center transition-opacity duration-700 ${shown ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+    >
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group block w-[300px] max-lg:w-[230px] mx-auto max-lg:mt-9 text-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-goldsoft"
+      >
+        <img
+          src={url}
+          alt={title ? `Flyer: ${title}` : 'Flyer'}
+          decoding="async"
+          className="block w-full h-auto border-[5px] border-white rounded-md shadow-[0_26px_50px_-14px_rgba(0,0,0,.65)] transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none"
+        />
+        <span className="inline-flex items-center gap-2 mt-[22px] font-disp font-semibold text-[13px] tracking-[0.16em] uppercase border border-brand-goldsoft/45 text-brand-goldsoft bg-white/5 px-4 py-2 rounded-full backdrop-blur group-hover:border-brand-goldsoft transition-colors">
+          {label} <span aria-hidden>↗</span>
+          <span className="sr-only">{newTab}</span>
+        </span>
+      </a>
+    </div>
+  );
+}
+
 export default function Home() {
   const newsState = useSiteNews();
   const spotlights = useSpotlights();
@@ -117,6 +151,23 @@ export default function Home() {
   const [activeSpotlight, setActive] = useState<Spotlight | null>(null);
   const setActiveSpotlight = useCallback((s: Spotlight | null) => setActive(s), []);
   const mapFaded = !!(activeSpotlight?.imageUrl || activeSpotlight?.videoUrl);
+  // A slide with a flyer (AJ, 2026-12-14) puts the flyer where the map is
+  // while it is up; the map fades back in with the next slide. The last
+  // flyer stays in place (invisible) so it can fade out rather than vanish.
+  const flyer = slideFlyer(activeSpotlight?.flyerUrl);
+  const mapHidden = mapFaded || !!flyer;
+  const [shownFlyer, setShownFlyer] = useState<{ url: string; title: string } | null>(null);
+  useEffect(() => {
+    if (flyer) setShownFlyer({ url: flyer, title: (activeSpotlight?.title ?? '').replace(/\s+/g, ' ').trim() });
+  }, [flyer, activeSpotlight]);
+  // Fetch the flyers a moment after the page loads, so one is ready when its
+  // slide comes up instead of appearing half drawn.
+  useEffect(() => {
+    const urls = spotlights.items.map((s) => slideFlyer(s.flyerUrl)).filter((u): u is string => !!u);
+    if (!urls.length) return;
+    const t = setTimeout(() => urls.forEach((u) => { new Image().src = u; }), 2500);
+    return () => clearTimeout(t);
+  }, [spotlights.items]);
   // The slides' Pause button (WCAG 2.2.2) also stills a slide's background
   // clip. The sponsor band has its own (components/SponsorBand).
   const [slidesStopped, setSlidesStopped] = useState(false);
@@ -172,17 +223,22 @@ export default function Home() {
               being read out — otherwise an invisible map would sit on top of
               the spotlight and screen readers would announce 59 links that
               nobody can see. */}
-          <div
-            aria-hidden={mapFaded || undefined}
-            // inert also takes the 40 dots out of the tab order while hidden;
-            // aria-hidden alone leaves them reachable with the keyboard.
-            {...(mapFaded ? { inert: '' } : {})}
-            className={`transition-opacity duration-700 ${mapFaded ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
-          >
-            <FloridaNetwork
-              className="w-full max-w-[600px] justify-self-center mx-auto -translate-y-3.5 max-lg:max-w-[380px] max-lg:mt-9"
-              chipTo="/programs"
-            />
+          {/* The map and a slide's flyer share one cell, so the column keeps
+              the taller one's height and nothing below moves when they swap. */}
+          <div className="grid">
+            <div
+              aria-hidden={mapHidden || undefined}
+              // inert also takes the 40 dots out of the tab order while hidden;
+              // aria-hidden alone leaves them reachable with the keyboard.
+              {...(mapHidden ? { inert: '' } : {})}
+              className={`[grid-area:1/1] transition-opacity duration-700 ${mapHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+            >
+              <FloridaNetwork
+                className="w-full max-w-[600px] justify-self-center mx-auto -translate-y-3.5 max-lg:max-w-[380px] max-lg:mt-9"
+                chipTo="/programs"
+              />
+            </div>
+            {shownFlyer && <SlideFlyerCard url={shownFlyer.url} title={shownFlyer.title} shown={!!flyer} />}
           </div>
         </div>
         <div

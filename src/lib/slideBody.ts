@@ -20,6 +20,14 @@ export function slideHref(raw: string): string | null {
   return null;
 }
 
+// A slide's flyer (AJ, 2026-12-14): shown in the Florida map's place while
+// that slide is up, and opened full size when tapped. Same rule as the links
+// above; anything else (blank, or not an address) means no flyer.
+export function slideFlyer(raw: string | null | undefined): string | null {
+  const t = (raw ?? '').trim();
+  return t ? slideHref(t) : null;
+}
+
 export function parseSlideBody(body: string): { prose: string; items: SlideItem[] } {
   const lines = body.split('\n');
   const items = lines
