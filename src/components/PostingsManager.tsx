@@ -27,6 +27,7 @@ type Field = {
   placeholder?: string;
   accept?: string; // media fields: which files the upload button offers
   hint?: string; // media fields: sizing guidance under the input
+  noun?: string; // media fields: what the Upload button calls the file (photo, clip, flyer)
   span?: boolean; // full-width in the two-column form grid
   nullable?: boolean; // clearing the field on edit stores NULL (column allows it)
   newValue?: string; // text fields: what a new row's field starts with
@@ -85,6 +86,16 @@ const SECTIONS: Section[] = [
         accept: 'video/mp4,video/webm,video/quicktime',
         placeholder: 'https://… (MP4, YouTube, or Vimeo) or upload',
         hint: '10–20 seconds, no sound needed, 1080p MP4 under 20 MB. A YouTube or Vimeo link works too.',
+        span: true,
+      },
+      {
+        name: 'flyer_url',
+        label: 'Flyer (optional — shows in place of the Florida map while this slide is up; tapping it opens the full flyer)',
+        type: 'media',
+        accept: 'image/jpeg,image/png,image/webp',
+        placeholder: 'https://… or upload',
+        hint: 'The flyer as a picture (JPG or PNG), about 1,000–1,500 px wide. A PDF won’t show: save its page as a picture first.',
+        noun: 'flyer',
         span: true,
       },
       { name: 'link_url', label: 'Button link (/events, /about, or https://…)', type: 'text' },
@@ -268,6 +279,7 @@ function MediaInput({ field, initial }: { field: Field; initial: string }) {
   }
 
   const isVideo = field.accept?.startsWith('video');
+  const noun = field.noun ?? (isVideo ? 'clip' : 'photo');
   return (
     <div className={field.span ? 'sm:col-span-2' : undefined}>
       <label>
@@ -283,7 +295,7 @@ function MediaInput({ field, initial }: { field: Field; initial: string }) {
             className={`${input} flex-1`}
           />
           <span className={`btn-outline !py-2 !px-4 text-[13px] whitespace-nowrap cursor-pointer relative ${busy ? 'opacity-60' : ''}`}>
-            {busy ? 'Uploading…' : `Upload ${isVideo ? 'clip' : 'photo'}`}
+            {busy ? 'Uploading…' : `Upload ${noun}`}
             <input
               type="file"
               accept={field.accept}
@@ -294,7 +306,7 @@ function MediaInput({ field, initial }: { field: Field; initial: string }) {
                 e.target.value = '';
               }}
               className="absolute inset-0 opacity-0 cursor-pointer"
-              aria-label={`Upload ${isVideo ? 'video' : 'photo'}`}
+              aria-label={`Upload ${field.noun ?? (isVideo ? 'video' : 'photo')}`}
             />
           </span>
           {value && (

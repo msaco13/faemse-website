@@ -3,7 +3,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSlideBody, slideHref } from '../src/lib/slideBody.ts';
+import { parseSlideBody, slideFlyer, slideHref } from '../src/lib/slideBody.ts';
 
 describe('slide text', () => {
   it('keeps ordinary lines as one paragraph and "- " lines as the checklist', () => {
@@ -43,5 +43,18 @@ describe('slide text', () => {
     assert.equal(slideHref('/events'), '/events');
     assert.equal(slideHref('https://www.flrules.org/gateway/ChapterHome.asp?Chapter=64J-1'), 'https://www.flrules.org/gateway/ChapterHome.asp?Chapter=64J-1');
     assert.deepEqual(parseSlideBody('- Bad: text javascript:alert(1)').items, [{ title: 'Bad', text: 'text javascript:alert(1)', href: null }]);
+  });
+
+  // A slide's flyer takes the Florida map's place while the slide is up
+  // (AJ, 2026-12-14); a blank or bad address means no flyer, so the map stays.
+  it('shows a flyer only for a web address or a file on this site', () => {
+    assert.equal(slideFlyer('https://faemse.org/flyers/poster-contest.jpg'), 'https://faemse.org/flyers/poster-contest.jpg');
+    assert.equal(slideFlyer('  /flyers/poster-contest.jpg  '), '/flyers/poster-contest.jpg');
+    assert.equal(slideFlyer(''), null);
+    assert.equal(slideFlyer('   '), null);
+    assert.equal(slideFlyer(undefined), null);
+    assert.equal(slideFlyer(null), null);
+    assert.equal(slideFlyer('javascript:alert(1)'), null);
+    assert.equal(slideFlyer('//evil.example/flyer.jpg'), null);
   });
 });
