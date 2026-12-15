@@ -38,6 +38,25 @@
   (`src/lib/hubDraft.ts`, tested in `tests/hubDraft.test.ts`). A change to
   these rules changes that file and its tests too.
 
+## Flyers and PDFs on homepage slides (AJ, 2026-12-14 and 12-15)
+
+- Every announcement that comes with a flyer or a PDF (a contest flyer, the
+  EMSAC meeting schedule) shows it in place of the Florida map while its
+  slide is up; the map comes back with the next slide. `spotlights.flyer_url`
+  is the picture and `flyer_link` where a tap goes (the PDF itself; blank
+  opens the picture). Rules in `flyerTarget()` in `src/lib/slideBody.ts`,
+  tested in `tests/slideBody.test.ts`; the database takes only a web address
+  or a file on this site (`spotlights_flyer_url_check`, `_link_check`).
+- A PDF can't show as a picture: save the page that matters (for a meeting
+  schedule, the day FAEMSE meets) as a JPG in `public/flyers/` and put the
+  PDF's address in `flyer_link`. Admins can upload a picture in Admin →
+  Homepage spotlights → Flyer.
+- When a slide's button moves to a different link and the flyer was that
+  link's PDF, the database takes the flyer off (`spotlights_flyer_follows_link`,
+  `supabase/migrations/20261215_spotlight_flyer_link.sql`), so a revised
+  schedule never shows the old page. The monthly meeting sweep can't add
+  pictures; its summary says when a new schedule's picture needs adding.
+
 ## Membership rules have tests
 
 - `tests/membership.test.ts` pins down the membership date rules the
