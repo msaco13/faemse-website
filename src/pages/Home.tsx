@@ -11,7 +11,7 @@ import { CONTENT_VERIFIED, honors, presidentMessage, tiers } from '../content/da
 import BoardStrip from '../components/BoardStrip';
 import { useSiteNews } from '../lib/content';
 import { backgroundEmbedUrl, isVideoFile, useSpotlights, type Spotlight } from '../lib/postings';
-import { slideFlyer } from '../lib/slideBody';
+import { flyerTarget, slideFlyer, type FlyerTarget } from '../lib/slideBody';
 import { slug, T, useText } from '../lib/text';
 
 function Count({ to, suffix = '' }: { to: number; suffix?: string }) {
@@ -113,30 +113,34 @@ function HeroBackdrop({ spotlight, stopped }: { spotlight: Spotlight | null; sto
 
 // A slide's flyer in the map's place (AJ, 2026-12-14): the flyer as the
 // organizer made it, straight, with a white edge; tapping it opens the full
-// flyer in a new tab, where it can be read, zoomed or saved.
-function SlideFlyerCard({ url, title, shown }: { url: string; title: string; shown: boolean }) {
-  const label = useText('home.hero.flyer', 'See the full flyer');
+// flyer, or the PDF it came from (AJ, 2026-12-15), in a new tab, where it can
+// be read, zoomed or saved. Tall flyers are held to a height and wide pages
+// (a landscape schedule) to the column's width, so either shape fits the
+// space the map leaves.
+function SlideFlyerCard({ flyer, title, shown }: { flyer: FlyerTarget; title: string; shown: boolean }) {
+  const seeFlyer = useText('home.hero.flyer', 'See the full flyer');
+  const openPdf = useText('home.hero.flyer.pdf', 'Open the full PDF');
   const newTab = useText('home.hero.flyer.newtab', '(opens in a new tab)');
   return (
     <div
       aria-hidden={!shown || undefined}
       {...(!shown ? { inert: '' } : {})}
-      className={`[grid-area:1/1] self-center transition-opacity duration-700 ${shown ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      className={`[grid-area:1/1] self-center flex flex-col items-center transition-opacity duration-700 ${shown ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
     >
       <a
-        href={url}
+        href={flyer.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="group block w-[300px] max-lg:w-[230px] mx-auto max-lg:mt-9 text-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-goldsoft"
+        className="group flex flex-col items-center max-w-full max-lg:mt-9 text-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-goldsoft"
       >
         <img
-          src={url}
-          alt={title ? `Flyer: ${title}` : 'Flyer'}
+          src={flyer.src}
+          alt={title ? `${flyer.pdf ? 'First page' : 'Flyer'}: ${title}` : 'Flyer'}
           decoding="async"
-          className="block w-full h-auto border-[5px] border-white rounded-md shadow-[0_26px_50px_-14px_rgba(0,0,0,.65)] transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none"
+          className="block w-auto h-auto max-w-full max-h-[450px] max-lg:max-h-[345px] border-[5px] border-white rounded-md shadow-[0_26px_50px_-14px_rgba(0,0,0,.65)] transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none"
         />
         <span className="inline-flex items-center gap-2 mt-[22px] font-disp font-semibold text-[13px] tracking-[0.16em] uppercase border border-brand-goldsoft/45 text-brand-goldsoft bg-white/5 px-4 py-2 rounded-full backdrop-blur group-hover:border-brand-goldsoft transition-colors">
-          {label} <span aria-hidden>↗</span>
+          {flyer.pdf ? openPdf : seeFlyer} <span aria-hidden>↗</span>
           <span className="sr-only">{newTab}</span>
         </span>
       </a>
@@ -154,12 +158,14 @@ export default function Home() {
   // A slide with a flyer (AJ, 2026-12-14) puts the flyer where the map is
   // while it is up; the map fades back in with the next slide. The last
   // flyer stays in place (invisible) so it can fade out rather than vanish.
-  const flyer = slideFlyer(activeSpotlight?.flyerUrl);
+  const flyer = flyerTarget(activeSpotlight?.flyerUrl, activeSpotlight?.flyerLink);
+  const flyerKey = flyer ? `${flyer.src} ${flyer.href}` : '';
   const mapHidden = mapFaded || !!flyer;
-  const [shownFlyer, setShownFlyer] = useState<{ url: string; title: string } | null>(null);
+  const [shownFlyer, setShownFlyer] = useState<{ flyer: FlyerTarget; title: string } | null>(null);
   useEffect(() => {
-    if (flyer) setShownFlyer({ url: flyer, title: (activeSpotlight?.title ?? '').replace(/\s+/g, ' ').trim() });
-  }, [flyer, activeSpotlight]);
+    if (flyer) setShownFlyer({ flyer, title: (activeSpotlight?.title ?? '').replace(/\s+/g, ' ').trim() });
+    // flyerKey stands for `flyer`, a new object on every render.
+  }, [flyerKey, activeSpotlight]);
   // Fetch the flyers a moment after the page loads, so one is ready when its
   // slide comes up instead of appearing half drawn.
   useEffect(() => {
@@ -238,7 +244,7 @@ export default function Home() {
                 chipTo="/programs"
               />
             </div>
-            {shownFlyer && <SlideFlyerCard url={shownFlyer.url} title={shownFlyer.title} shown={!!flyer} />}
+            {shownFlyer && <SlideFlyerCard flyer={shownFlyer.flyer} title={shownFlyer.title} shown={!!flyer} />}
           </div>
         </div>
         <div

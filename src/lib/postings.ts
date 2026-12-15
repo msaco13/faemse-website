@@ -69,6 +69,9 @@ export type Spotlight = {
   // The organizer's flyer, shown in the Florida map's place while this slide
   // is up (AJ, 2026-12-14). Optional: missing on saved copies from before.
   flyerUrl?: string;
+  // Where tapping the flyer goes, such as the PDF it came from (AJ,
+  // 2026-12-15). Blank: the tap opens the picture.
+  flyerLink?: string;
   linkUrl: string;
   linkLabel: string;
   // The two slide buttons, each switched off with a checkbox in the
@@ -220,6 +223,7 @@ export function useSpotlights(): Loaded<Spotlight> {
           imageUrl: r.image_url,
           videoUrl: r.video_url ?? '',
           flyerUrl: r.flyer_url ?? '',
+          flyerLink: r.flyer_link ?? '',
           linkUrl: r.link_url,
           linkLabel: r.link_label,
           showLink: r.show_link !== false,

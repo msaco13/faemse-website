@@ -28,6 +28,20 @@ export function slideFlyer(raw: string | null | undefined): string | null {
   return t ? slideHref(t) : null;
 }
 
+// What the flyer spot shows and where a tap goes (AJ, 2026-12-15: every
+// announcement that comes with a flyer or a PDF). The picture is
+// `flyer_url`; `flyer_link` is where a tap goes, such as the PDF the picture
+// came from, and when it's blank the tap opens the picture. `pdf` picks the
+// chip's wording.
+export type FlyerTarget = { src: string; href: string; pdf: boolean };
+
+export function flyerTarget(picture: string | null | undefined, link: string | null | undefined): FlyerTarget | null {
+  const src = slideFlyer(picture);
+  if (!src) return null;
+  const href = slideFlyer(link) ?? src;
+  return { src, href, pdf: /\.pdf(?:[?#]|$)/i.test(href) };
+}
+
 export function parseSlideBody(body: string): { prose: string; items: SlideItem[] } {
   const lines = body.split('\n');
   const items = lines

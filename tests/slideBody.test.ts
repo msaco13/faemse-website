@@ -3,7 +3,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSlideBody, slideFlyer, slideHref } from '../src/lib/slideBody.ts';
+import { flyerTarget, parseSlideBody, slideFlyer, slideHref } from '../src/lib/slideBody.ts';
 
 describe('slide text', () => {
   it('keeps ordinary lines as one paragraph and "- " lines as the checklist', () => {
@@ -56,5 +56,18 @@ describe('slide text', () => {
     assert.equal(slideFlyer(null), null);
     assert.equal(slideFlyer('javascript:alert(1)'), null);
     assert.equal(slideFlyer('//evil.example/flyer.jpg'), null);
+  });
+
+  // A PDF shows as a picture of its page; a tap opens the PDF itself
+  // (AJ, 2026-12-15).
+  it('opens the PDF when the flyer came from one, and the picture otherwise', () => {
+    assert.deepEqual(
+      flyerTarget('/flyers/2027-01-emsac-meeting-schedule.jpg', 'https://www.floridahealth.gov/wp-content/uploads/2026/11/emsac-schedule-january-2027.pdf'),
+      { src: '/flyers/2027-01-emsac-meeting-schedule.jpg', href: 'https://www.floridahealth.gov/wp-content/uploads/2026/11/emsac-schedule-january-2027.pdf', pdf: true },
+    );
+    assert.deepEqual(flyerTarget('/flyers/contest.jpg', ''), { src: '/flyers/contest.jpg', href: '/flyers/contest.jpg', pdf: false });
+    assert.equal(flyerTarget('/f/schedule.jpg', 'https://example.org/Schedule.PDF?v=2')?.pdf, true);
+    assert.deepEqual(flyerTarget('/flyers/contest.jpg', 'javascript:alert(1)'), { src: '/flyers/contest.jpg', href: '/flyers/contest.jpg', pdf: false });
+    assert.equal(flyerTarget('', 'https://example.org/schedule.pdf'), null);
   });
 });
