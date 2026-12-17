@@ -1,0 +1,44 @@
+name: Checks on pull requests
+
+# Runs on every pull request before it merges (Site security protocol, rule
+# G12): install from the lockfile, build, the unit tests and the security
+# script. It reads the repository only. It holds no secrets, never reaches the
+# live site or the database, and changes nothing.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install from the lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+      # scripts/security.mjs arrives with pull request 112. Until that merges
+      # this step says so and passes; after it, a finding fails the check.
+      - name: Security check
+        run: |
+          if [ -f scripts/security.mjs ]; then
+            node scripts/security.mjs dist
+          else
+            echo "scripts/security.mjs is not on this branch yet."
+          fi

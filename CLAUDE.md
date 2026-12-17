@@ -265,3 +265,15 @@
   `meeting_sweep_runs` (both in locked-doors' PRIVATE list). The slide's
   button may only open floridahealth.gov, flemsac.org or /events. Keep it
   that way.
+
+## Installs and workflows (AJ, 2026-12-16)
+
+- `.npmrc` turns install scripts off and sets a 7-day wait on brand-new
+  package versions. Never remove either line to get an install through; if a
+  package needs its install script, say so to AJ.
+- Every action in `.github/workflows/` is pinned to a full commit SHA with the
+  version in a comment. A new or updated action is pinned the same way, never
+  to a tag. Dependabot (`.github/dependabot.yml`) proposes the updates.
+- `.github/workflows/checks.yml` runs the build, the unit tests and
+  `scripts/security.mjs` on every pull request. A failing check means the
+  change is wrong, never that the check should be loosened.
