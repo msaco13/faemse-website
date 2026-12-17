@@ -154,7 +154,60 @@ else
   incomplete+="dependencies "
 fi
 
-# 8. Locked doors: the private tables give an outsider nothing
+# 8. Security: secret keys in the repo and in the built site, personal
+# addresses, raw HTML, new-tab links, and the database rules and server
+# functions as written in the repo (scripts/security.mjs). The live database
+# part (Supabase's security advisors, read only) is a step in the skill.
+section "Security"
+node scripts/security.mjs dist 2>&1 | tee "$LOGS/security.log"
+sec=$(grep -oE "^Security: [0-9]+ of [0-9]+" "$LOGS/security.log" | sed 's/Security: //')
+if [ -z "$sec" ] || grep -q "^INCOMPLETE" "$LOGS/security.log"; then
+  row "Security" "FAILED" "security check did not finish (output above)"
+  incomplete+="security "
+elif grep -q "^FOUND" "$LOGS/security.log"; then
+  row "Security" "ran" "$sec checks passed; FOUND: $(grep '^FOUND' "$LOGS/security.log" | sed 's/^FOUND *//' | paste -sd, -)"
+  issues=$((issues + 1))
+else
+  row "Security" "ran" "$sec checks passed"
+fi
+
+# 9. Live headers: one plain request for the live home page, the same one any
+# visitor's browser makes, to see which security headers the host sends.
+# GitHub Pages cannot send custom headers, so while the site is hosted there a
+# missing header is reported and not counted as a finding (a known gap in
+# docs/security-baseline.md). After a move to a host that can send them, set
+# LIVE_HEADERS_REQUIRED to 1 below so a missing header counts. If the network
+# setting doesn't allow the request, the row says so and it is not a pass (or
+# incomplete, so a network change doesn't spoil every report).
+section "Live headers"
+LIVE="${AUDIT_LIVE_SITE:-https://faemse.org/}"
+LIVE_HEADERS_REQUIRED="${LIVE_HEADERS_REQUIRED:-0}"
+code=$(curl -sS -o /dev/null -D "$LOGS/live-headers.txt" -w '%{http_code}' --max-time 20 "$LIVE" 2>"$LOGS/live-headers.err")
+if [ $? -ne 0 ] || [ -z "$code" ] || [ "$code" = "000" ]; then
+  cat "$LOGS/live-headers.err"
+  row "Live headers" "not run" "could not reach $LIVE (cloud network setting?). Not checked"
+elif [ "$code" -ge 400 ]; then
+  row "Live headers" "ran" "the live site answered $code"
+  issues=$((issues + 1))
+else
+  wanted=("strict-transport-security: max-age=" "x-content-type-options: nosniff" "x-frame-options" "referrer-policy" "permissions-policy" "content-security-policy")
+  missing=""
+  sent=0
+  for h in "${wanted[@]}"; do
+    if grep -qi "^$h" "$LOGS/live-headers.txt"; then sent=$((sent + 1)); else missing+="${h%%:*}, "; fi
+  done
+  grep -iE "^(strict-transport-security|x-content-type-options|x-frame-options|referrer-policy|permissions-policy|content-security-policy):" "$LOGS/live-headers.txt"
+  if [ -z "$missing" ]; then
+    row "Live headers" "ran" "${#wanted[@]} of ${#wanted[@]} security headers sent by the live site"
+  elif [ "$LIVE_HEADERS_REQUIRED" = "1" ]; then
+    row "Live headers" "ran" "live site is missing: ${missing%, }"
+    issues=$((issues + 1))
+  else
+    row "Live headers" "ran" "$sent of ${#wanted[@]} sent; missing (known gap while on GitHub Pages): ${missing%, }"
+  fi
+fi
+
+# 10. Locked doors: the private tables give an outsider nothing
 section "Locked doors"
 node scripts/locked-doors.mjs 2>&1 | tee "$LOGS/doors.log"
 doors=${PIPESTATUS[0]}
@@ -169,7 +222,7 @@ else
   row "Locked doors" "ran" "$doors_line"
 fi
 
-# 9. Membership date tests
+# 11. Membership date tests
 section "Membership tests"
 npm test 2>&1 | tee "$LOGS/tests.log"
 tests=${PIPESTATUS[0]}
