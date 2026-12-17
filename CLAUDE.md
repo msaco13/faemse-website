@@ -129,6 +129,13 @@
   outsider gets nothing from the private tables. When a migration adds a
   table or function that holds member data, add it to that script's PRIVATE
   list in the same change.
+- `scripts/security.mjs` (also nightly) checks that every server function in
+  `supabase/functions/` still checks its caller before it uses its keys, from
+  the `GUARDS` list at the top of the script. A new server function goes on
+  that list, with its check, in the same change. Accepted advisor findings and
+  known gaps are in `docs/security-baseline.md` (AJ, 2026-12-16).
+- This repository is public: an unfixed security problem is never written in
+  a commit, pull request, issue or file here. It goes to AJ privately.
 
 ## Board addresses and what functions hand back (security review, 2026-11-20)
 
