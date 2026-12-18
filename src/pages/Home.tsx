@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import FloridaNetwork from '../components/FloridaNetwork';
 import HeroCrest from '../components/HeroCrest';
 import HeroSpotlight from '../components/HeroSpotlight';
@@ -12,6 +12,7 @@ import BoardStrip from '../components/BoardStrip';
 import { useSiteNews } from '../lib/content';
 import { backgroundEmbedUrl, isVideoFile, useSpotlights, type Spotlight } from '../lib/postings';
 import { flyerTarget, slideFlyer, type FlyerTarget } from '../lib/slideBody';
+import { SLIDE_PARAM } from '../lib/announce';
 import { slug, T, useText } from '../lib/text';
 
 function Count({ to, suffix = '' }: { to: number; suffix?: string }) {
@@ -152,6 +153,10 @@ export default function Home() {
   const newsState = useSiteNews();
   const spotlights = useSpotlights();
   // The active spotlight's photo (if it has one) becomes the hero backdrop.
+  // An announcement email's button opens faemse.org/?slide=<id>: the hero
+  // starts on that slide and holds it (AJ, 2026-12-18).
+  const [params] = useSearchParams();
+  const openSlide = params.get(SLIDE_PARAM);
   const [activeSpotlight, setActive] = useState<Spotlight | null>(null);
   const setActiveSpotlight = useCallback((s: Spotlight | null) => setActive(s), []);
   const mapFaded = !!(activeSpotlight?.imageUrl || activeSpotlight?.videoUrl);
@@ -220,7 +225,12 @@ export default function Home() {
               behind the gap between copy and map), spinning like a coin; it
               steps aside with the map when a spotlight brings a photo. */}
           <HeroCrest faded={mapFaded} />
-          <HeroSpotlight spotlights={spotlights.items} onActiveChange={setActiveSpotlight} onStoppedChange={setSlidesStopped} />
+          <HeroSpotlight
+            spotlights={spotlights.items}
+            startId={openSlide}
+            onActiveChange={setActiveSpotlight}
+            onStoppedChange={setSlidesStopped}
+          />
 
           {/* Florida: the network coming together. Steps aside when a
               spotlight brings its own photo or clip. The map is interactive
