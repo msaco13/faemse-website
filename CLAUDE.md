@@ -57,6 +57,38 @@
   schedule never shows the old page. The monthly meeting sweep can't add
   pictures; its summary says when a new schedule's picture needs adding.
 
+## Announcement emails (AJ, 2026-12-18)
+
+- Right after a new homepage slide is published in Admin, the site asks
+  "Email this announcement to the members?" (Send or Not now, with a
+  preview and "Send me a test first"). Editing a slide, taking it down or
+  letting it expire never sends anything, and the sweeps' slides never send
+  by themselves. A slide that shows today and hasn't gone out has an "Email
+  members" button on its row. Each slide goes out once (the
+  `announcement_sends_once` index). Prompt: `src/components/admin/AnnouncePrompt.tsx`.
+- Members only: paid up or within the 90-day grace window (the
+  `is_current_member()` rule), minus listserv opt-outs, to the member's
+  listserv address when one is set; not the listserv-only contacts
+  (`announcement_recipients()`, `supabase/migrations/20261218_announcements.sql`).
+  A change to the membership terms changes this function too.
+- Sent as a Resend Broadcast by the `announce` edge function: free (up to
+  1,000 contacts) and outside the 100-emails-a-day limit, so it never
+  crowds out password links. It needs a full-access Resend key in the
+  `RESEND_BROADCAST_KEY` secret (the site's `RESEND_API_KEY` is send-only).
+  Each send first makes Resend's "FAEMSE members" segment match the current
+  members; only email addresses go to Resend, no names. Its unsubscribe link
+  stops announcements only. A test goes to the admin alone through the
+  "FAEMSE announcement test" segment, five a day.
+- The email is built in `supabase/functions/announce/email.ts`, which copies
+  the slide-text rules from `src/lib/slideBody.ts` (an edge function can't
+  import the site's code); `tests/announce.test.ts` checks the copies agree,
+  so a change to one changes both. Its button opens
+  `faemse.org/?slide=<id>`: the homepage starts on that slide and holds it
+  (`src/lib/announce.ts`).
+- `announcement_sends` and `announcement_recipients()` are in locked-doors'
+  PRIVATE list. The function's `check` action also takes the sweep key and
+  answers only whether the Resend key can run Broadcasts.
+
 ## Membership rules have tests
 
 - `tests/membership.test.ts` pins down the membership date rules the
@@ -65,9 +97,10 @@
   those tests in the same change, and `npm test` must pass before it is
   pushed. The nightly site audit runs them; a failing test means the code or
   the rule is wrong, never that the test should be loosened to pass.
-- The same rules also live in the database (`is_current_member()`) and the
-  renewal reminders (`supabase/functions/renewal-reminders`). A change to a
-  term changes all three.
+- The same rules also live in the database (`is_current_member()` and
+  `announcement_recipients()`) and the renewal reminders
+  (`supabase/functions/renewal-reminders`). A change to a term changes all
+  four.
 - Seats per organization, the coordinator included: institutional 5,
   corporate 3 (board, 2026-11-04: the person who pays plus two; corporate
   seats never vote). The database enforces them (`org_seat_cap()`); the same

@@ -49,10 +49,12 @@ const PRIVATE = [
   ['hub check runs', 'hub_check_runs?select=*&limit=1'],
   ['invoices', 'invoices?select=id&limit=1'],
   ['invoice settings (EIN)', 'invoice_settings?select=*&limit=1'],
+  ['announcement emails sent', 'announcement_sends?select=id&limit=1'],
   // Read-only functions that must return nothing to an outsider.
   ['admin member list', 'rpc/admin_list_members'],
   ['admin payment list', 'rpc/admin_list_payments'],
   ['listserv emails', 'rpc/get_listserv'],
+  ['announcement recipients', 'rpc/announcement_recipients'],
   ['voting roll', 'rpc/get_voting_roll'],
   ['member directory', 'rpc/get_directory'],
   ['job sweep state', 'rpc/job_sweep_state'],
