@@ -2,9 +2,11 @@ import { Fragment, useEffect, useState } from 'react';
 import { todayISO } from '../lib/dates';
 import { applyLinkProblem, categoryLabel, JOB_CATEGORIES } from '../lib/jobs';
 import { defaultSlideTags } from '../content/data';
+import AnnouncePrompt from './admin/AnnouncePrompt';
 import Collapsible from './admin/Collapsible';
 import JobSweepPanel from './admin/JobSweepPanel';
 import MemberJobsPanel from './admin/MemberJobsPanel';
+import { sentLine, showingToday, type SendRecord } from '../lib/announce';
 import { supabase } from '../lib/supabase';
 
 // Admin CRUD for the brief's posting types: jobs, classes, Q&A entries,
@@ -32,6 +34,7 @@ type Field = {
   nullable?: boolean; // clearing the field on edit stores NULL (column allows it)
   newValue?: string; // text fields: what a new row's field starts with
   beside?: boolean; // checkboxes: lines up with the input of the field to its left
+  todayIfBlank?: boolean; // dates: a new row left blank gets today's date here, not the database's (UTC) date
 };
 
 type Section = {
@@ -115,7 +118,9 @@ const SECTIONS: Section[] = [
         { name: `tag_${i + 1}`, label: `Tag ${i + 1} (small pill under the buttons)`, type: 'text', newValue: word },
         { name: `show_tag_${i + 1}`, label: `Show tag ${i + 1}`, type: 'checkbox', beside: true },
       ]),
-      { name: 'starts_on', label: 'Show from', type: 'date' },
+      // Blank means today in Florida. The column's own default is the
+      // database's date (UTC), which is already tomorrow after 7 p.m.
+      { name: 'starts_on', label: 'Show from', type: 'date', todayIfBlank: true },
       { name: 'expires_on', label: 'Stop showing after (optional)', type: 'date', nullable: true },
     ],
     summary: (r) => ({
@@ -344,7 +349,7 @@ function RowForm({
 }: {
   section: Section;
   initial?: Row;
-  onDone: () => void;
+  onDone: (newId?: string) => void;
   onCancel: () => void;
 }) {
   const [err, setErr] = useState('');
@@ -367,6 +372,7 @@ function RowForm({
         // (edit) alone, except explicitly-nullable dates, which clear to NULL.
         if (raw !== '') row[f.name] = raw;
         else if (initial && f.nullable) row[f.name] = null;
+        else if (!initial && f.todayIfBlank) row[f.name] = todayISO();
       } else {
         row[f.name] = raw;
       }
@@ -379,10 +385,23 @@ function RowForm({
     }
     setSaving(true);
     setErr('');
-    const q = initial
-      ? supabase.from(section.table).update(row).eq('id', initial.id)
-      : supabase.from(section.table).insert(row);
-    const { error } = await q;
+    if (initial) {
+      const { error } = await supabase.from(section.table).update(row).eq('id', initial.id);
+      setSaving(false);
+      if (error) setErr(error.message);
+      else onDone();
+      return;
+    }
+    // A new homepage slide hands back its id: it is offered as an
+    // announcement email right away.
+    if (section.table === 'spotlights') {
+      const { data: made, error } = await supabase.from(section.table).insert(row).select('id').single();
+      setSaving(false);
+      if (error) setErr(error.message);
+      else onDone(made?.id as string | undefined);
+      return;
+    }
+    const { error } = await supabase.from(section.table).insert(row);
     setSaving(false);
     if (error) setErr(error.message);
     else onDone();
@@ -496,6 +515,24 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // Homepage spotlights only: the slide the "Email this announcement?"
+  // prompt is open for, and which slides already went out by email.
+  const announces = section.table === 'spotlights';
+  const [announce, setAnnounce] = useState<{ id: string; isNew: boolean } | null>(null);
+  const [sends, setSends] = useState<Record<string, SendRecord>>({});
+
+  async function loadSends() {
+    if (!announces) return;
+    const { data } = await supabase
+      .from('announcement_sends')
+      .select('spotlight_id, status, recipients, created_at, finished_at')
+      .eq('kind', 'broadcast')
+      .in('status', ['sending', 'sent'])
+      .order('created_at', { ascending: true });
+    const by: Record<string, SendRecord> = {};
+    for (const r of (data ?? []) as (SendRecord & { spotlight_id: string })[]) by[r.spotlight_id] = r;
+    setSends(by);
+  }
 
   async function load() {
     let q = supabase.from(section.table).select('*');
@@ -514,6 +551,7 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
 
   useEffect(() => {
     load();
+    loadSends();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -541,7 +579,9 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
     }
   }
 
-  function done() {
+  // Only a newly added slide opens the email prompt; editing one never does.
+  function done(newId?: string) {
+    if (announces && newId) setAnnounce({ id: newId, isNew: true });
     setAdding(false);
     setEditing(null);
     load();
@@ -579,6 +619,15 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
           <RowForm section={section} onDone={done} onCancel={() => setAdding(false)} />
         </div>
       )}
+      {announce && (
+        <AnnouncePrompt
+          key={announce.id}
+          spotlightId={announce.id}
+          isNew={announce.isNew}
+          onClose={() => setAnnounce(null)}
+          onSent={loadSends}
+        />
+      )}
       {rows.length === 0 ? (
         <p className="text-muted text-[14.5px]">{section.emptyNote}</p>
       ) : (
@@ -589,6 +638,8 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
             const expired = exp !== '' && exp < today;
             const hidden = !!section.showKey && r[section.showKey.column] === false;
             const dim = expired || hidden;
+            const emailed = announces ? sends[r.id] : undefined;
+            const canEmail = announces && !emailed && showingToday(r, today);
             return (
               <div key={r.id} className="px-5 py-4 border-b border-line last:border-b-0">
                 {editing === r.id ? (
@@ -602,6 +653,7 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
                         {sum.secondary}
                         {hidden ? ` · ${section.showKey!.offNote}` : ''}
                         {expired ? ' · expired (hidden from the public site)' : ''}
+                        {emailed ? ` · ${sentLine(emailed).replace(/^E/, 'e').replace(/^B/, 'b')}` : ''}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -616,6 +668,15 @@ function SectionBlock({ section, defaultOpen = false }: { section: Section; defa
                           />
                           <span aria-hidden>{section.showKey.label}</span>
                         </label>
+                      )}
+                      {canEmail && (
+                        <button
+                          onClick={() => setAnnounce({ id: r.id, isNew: false })}
+                          className="btn-outline !py-1.5 !px-3.5 text-[12.5px]"
+                          aria-label={`Email "${sum.primary}" to members`}
+                        >
+                          Email members
+                        </button>
                       )}
                       <button onClick={() => setEditing(r.id)} className="btn-outline !py-1.5 !px-3.5 text-[12.5px]">
                         {expired ? 'Repost / edit' : 'Edit'}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { welcomeSlide } from '../content/data';
 import type { Spotlight } from '../lib/postings';
 import { parseSlideBody } from '../lib/slideBody';
+import { slideToOpen } from '../lib/announce';
 import { T, useSiteText, useText } from '../lib/text';
 
 // The homepage's "one main screen that flips through": the welcome slide
@@ -42,10 +43,15 @@ function SlideLink({ to, className, children }: { to: string; className: string;
 
 export default function HeroSpotlight({
   spotlights,
+  startId,
   onActiveChange,
   onStoppedChange,
 }: {
   spotlights: Spotlight[];
+  // ?slide=<id> from an announcement email: start on that slide and hold it
+  // (paused, as if the visitor pressed Pause) so it doesn't rotate away
+  // while they read. The arrows and Play still work.
+  startId?: string | null;
   onActiveChange?: (s: Spotlight | null) => void;
   onStoppedChange?: (stopped: boolean) => void;
 }) {
@@ -83,6 +89,18 @@ export default function HeroSpotlight({
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
+
+  // Once the slides arrive, jump to the emailed one, once. A slide that has
+  // since come down isn't there, and the homepage starts as usual.
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current || !startId) return;
+    const i = slideToOpen(slides.map((s) => s.id), startId);
+    if (i < 0) return;
+    startedRef.current = true;
+    setIndex(i);
+    setStopped(true);
+  }, [startId, slides]);
 
   // Keep the index valid if the spotlight list shrinks (e.g. one expires).
   useEffect(() => {
