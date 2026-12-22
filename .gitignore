@@ -3,3 +3,4 @@ dist/
 supabase/functions/site/index.ts
 .env
 .env.local
+.claude/skills/texts/
