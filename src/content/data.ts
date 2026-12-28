@@ -84,6 +84,95 @@ export const foundationBoard: { role: string; name: string }[] = [
   { role: 'At Large', name: 'Phil Borum' },
 ];
 
+// Member resources FAEMSE means to offer but isn't running yet (AJ,
+// 2026-12-28): hidden, not deleted. When the board starts one, set it to
+// true and its lines come back on the membership cards (the membership page
+// and the homepage), the homepage's reasons to join and the FAQ. Until there
+// are committees, those places say "serve on future committees". Wording
+// rules in tierPerks() and the two below it, tested in
+// tests/memberResources.test.ts.
+export type MemberResources = {
+  qaArchive: boolean;
+  teachingVideos: boolean;
+  memberLibrary: boolean;
+  committees: boolean;
+};
+export const memberResources: MemberResources = {
+  qaArchive: false,
+  teachingVideos: false,
+  memberLibrary: false,
+  committees: false,
+};
+
+/** "a", "a and b", "a, b, and c" (or "or"), skipping the items that are off. */
+export function joinList(items: Array<string | false>, word: 'and' | 'or' = 'and'): string {
+  const xs = items.filter((x): x is string => Boolean(x));
+  if (xs.length <= 1) return xs[0] ?? '';
+  if (xs.length === 2) return `${xs[0]} ${word} ${xs[1]}`;
+  return `${xs.slice(0, -1).join(', ')}, ${word} ${xs[xs.length - 1]}`;
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const lines = (...xs: Array<string | false>) => xs.filter((x): x is string => Boolean(x));
+
+/** Each membership card's perks, with only the resources that are on. */
+export function tierPerks(on: MemberResources) {
+  const res = joinList([
+    on.qaArchive && 'the Q&A archive',
+    on.teachingVideos && 'teaching videos',
+    on.memberLibrary && 'the member library',
+  ]);
+  return {
+    active: lines(
+      'Vote in elections and hold office',
+      on.committees ? 'Serve on and chair committees' : 'Serve on future committees',
+      'Nominate and vote for EMS Educator of the Year',
+      res && cap(res),
+    ),
+    institutional: lines(
+      'Up to five named representatives',
+      'Each qualifying representative holds full Active privileges',
+      on.committees ? 'Vote, hold office, and serve on committees' : 'Vote, hold office, and serve on future committees',
+      res && `${cap(res)} for every representative`,
+    ),
+    corporate: lines(
+      'Up to three named representatives',
+      on.committees ? 'Serve on committees (non-voting)' : 'Serve on future committees (non-voting)',
+      'Recognized as a corporate sponsor on this site',
+      res && `Access to ${res}`,
+    ),
+  };
+}
+
+/** The homepage's "A statewide bench" and "A seat at the table" lines. */
+export function homeReasons(on: MemberResources) {
+  return {
+    bench: `Trade playbooks with educators from every county and program type — through ${joinList([
+      on.qaArchive && 'the Q&A archive',
+      on.teachingVideos && 'teaching videos',
+      'workshops',
+      'statewide meetings',
+    ])}.`,
+    seat: `Vote in elections, ${on.committees ? 'serve on committees' : 'serve on future committees'}, and put your program's perspective into the state conversations that shape EMS education policy.`,
+  };
+}
+
+/** The FAQ's "get involved" ways, after the board elections. */
+export function involvedWays(on: MemberResources) {
+  return `You can also ${joinList(
+    [
+      on.committees ? 'serve on a committee' : 'serve on a future committee',
+      on.teachingVideos && 'record a short teaching video',
+      'contribute to the program director guide',
+      'judge a student competition',
+      'present at a workshop',
+    ],
+    'or',
+  )}.`;
+}
+
+const perks = tierPerks(memberResources);
+
 // Four classes of membership under bylaws 2.02. Dues are set by the board
 // (4.01); these amounts were confirmed by the board in Sept 2026. Honorary
 // carries no dues and is described separately below.
@@ -94,11 +183,7 @@ export const tiers = [
     price: '$50',
     per: '/ year',
     featured: true,
-    perks: [
-      'Vote in elections and hold office',
-      'Nominate and vote for EMS Educator of the Year',
-      'Q&A archive',
-    ],
+    perks: perks.active,
   },
   {
     name: 'Institutional',
@@ -106,12 +191,7 @@ export const tiers = [
     price: '$250',
     per: '/ year',
     featured: false,
-    perks: [
-      'Up to five named representatives',
-      'Each qualifying representative holds full Active privileges',
-      'Vote and hold office',
-      'Q&A archive for every representative',
-    ],
+    perks: perks.institutional,
   },
   {
     name: 'Corporate',
@@ -119,11 +199,7 @@ export const tiers = [
     price: '$200',
     per: '/ year',
     featured: false,
-    perks: [
-      'Up to three named representatives (non-voting)',
-      'Recognized as a corporate sponsor on this site',
-      'Q&A archive access',
-    ],
+    perks: perks.corporate,
   },
 ];
 
@@ -347,7 +423,7 @@ export const faq = [
   },
   {
     q: 'How do I get involved beyond attending?',
-    a: 'Active members in good standing may run for the board. Members-at-Large are elected by ballot in odd-numbered years; the President-Elect and Secretary in even-numbered years, and the President-Elect succeeds to the presidency. You can also serve on a committee, record a short teaching video, contribute to the program director guide, judge a student competition, or present at a workshop.',
+    a: 'Active members in good standing may run for the board. Members-at-Large are elected by ballot in odd-numbered years; the President-Elect and Secretary in even-numbered years, and the President-Elect succeeds to the presidency. ' + involvedWays(memberResources),
   },
 ];
 

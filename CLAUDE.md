@@ -89,6 +89,16 @@
   PRIVATE list. The function's `check` action also takes the sweep key and
   answers only whether the Resend key can run Broadcasts.
 
+## Member resources on hold (AJ, 2026-12-28)
+
+- The Q&A archive, teaching videos, member library and committees aren't
+  running yet. They are hidden, not deleted: `memberResources` in
+  `src/content/data.ts` has a switch for each. While off, the membership
+  cards, the homepage's reasons to join and the FAQ leave them out, and say
+  "serve on future committees". When AJ says one has started, set its
+  switch to true. Wording in `tierPerks()`, `homeReasons()` and
+  `involvedWays()`, tested in `tests/memberResources.test.ts`.
+
 ## Membership rules have tests
 
 - `tests/membership.test.ts` pins down the membership date rules the
