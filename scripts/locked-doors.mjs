@@ -38,6 +38,7 @@ const PRIVATE = [
   ['reminder log', 'reminder_log?select=*&limit=1'],
   ['site settings', 'site_settings?select=*&limit=1'],
   ['password link log', 'password_link_log?select=*&limit=1'],
+  ['job board (members only)', 'jobs?select=id&limit=1'],
   ['job sweep runs', 'job_sweep_runs?select=*&limit=1'],
   ['who shared each job', 'job_submissions?select=*&limit=1'],
   ['events the sweep found', 'event_suggestions?select=*&limit=1'],

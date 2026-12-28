@@ -113,7 +113,6 @@ async function checkPublicReads() {
     ['events (calendar)', `events?select=id,starts_on&order=starts_on.asc&limit=200`, 1],
     ['news posts', `news_posts?select=id&limit=50`, null],
     ['homepage spotlights (active)', `spotlights?select=id,kicker,title&starts_on=lte.${d}&or=(expires_on.is.null,expires_on.gte.${d})&order=sort_order.asc`, null],
-    ['job board', `jobs?select=id&expires_on=gte.${d}`, null],
     ['class board', `class_listings?select=id&expires_on=gte.${d}`, null],
     ['bylaws (public document)', `documents?select=slug,title&slug=eq.bylaws`, 1],
     ['site text overrides', `site_text?select=key&limit=5`, null],

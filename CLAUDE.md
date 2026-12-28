@@ -206,6 +206,13 @@
   `src/lib/jobs.ts`, tested in `tests/jobs.test.ts`), so the sweep writes one
   name per employer. Members reach it from Jobs in the main menu; visitors
   don't see that link, and the portal has no jobs tab (board, 2026-11-06).
+- The listings are members-only in the database too (AJ, 2026-12-28): only
+  signed-in current members (`is_current_member()`) and admins can read
+  `jobs`; visitors are refused (`supabase/migrations/20261228_jobs_members_only.sql`,
+  in locked-doors' PRIVATE list). The read policy is for `authenticated`
+  only, because anon can't run `is_current_member()` and a policy that calls
+  it for anon breaks every anon request (2026-09-23). The sweep and
+  `member_add_job()` go through their own functions and aren't affected.
 - Hiring announcements count (AJ, 2026-11-10): a department that announces
   the day its next hiring window opens goes on the board before it opens,
   with `jobs.opens_on`; the card says "Applications open <date>" until then

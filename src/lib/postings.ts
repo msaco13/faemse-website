@@ -253,7 +253,8 @@ export function useSpotlights(): Loaded<Spotlight> {
   });
 }
 
-// --- Jobs (public; RLS hides expired rows from the public site) -------------
+// --- Jobs (current members and admins only, in the database too, 2026-12-28;
+// RLS hides expired and hidden rows from members) ------------------------------
 
 export function useJobs(): Loaded<JobItem> {
   return useLoaded<JobItem>(async () => {
