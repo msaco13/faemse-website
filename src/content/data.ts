@@ -96,9 +96,8 @@ export const tiers = [
     featured: true,
     perks: [
       'Vote in elections and hold office',
-      'Serve on and chair committees',
       'Nominate and vote for EMS Educator of the Year',
-      'Q&A archive, teaching videos, and the member library',
+      'Q&A archive',
     ],
   },
   {
@@ -110,8 +109,8 @@ export const tiers = [
     perks: [
       'Up to five named representatives',
       'Each qualifying representative holds full Active privileges',
-      'Vote, hold office, and serve on committees',
-      'Archive, videos, and library for every representative',
+      'Vote and hold office',
+      'Q&A archive for every representative',
     ],
   },
   {
@@ -121,10 +120,9 @@ export const tiers = [
     per: '/ year',
     featured: false,
     perks: [
-      'Up to three named representatives',
-      'Serve on committees (non-voting)',
+      'Up to three named representatives (non-voting)',
       'Recognized as a corporate sponsor on this site',
-      'Archive, videos, and library access',
+      'Q&A archive access',
     ],
   },
 ];
