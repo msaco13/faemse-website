@@ -44,6 +44,15 @@
   `hub_check_items` and `hub_check_runs` (both in locked-doors' PRIVATE
   list). Keep it that way. A change to the official-site list changes
   `hub_check_official()` and the skill's list together.
+- The hubs always say what the official sites say now (AJ, 2026-12-29:
+  "I want everything to always reflect what is currently on their websites
+  because it's coming from them"). The check checks the hubs against the
+  newest version of each document they cite, and when official documents
+  disagree, the governing one wins: the statute and rule text for Florida;
+  for CAAHEP and CoAEMSP, the Standards, Interpretations and Policies and
+  Procedures Manual over FAQs and guides; newer over older. A
+  couldn't-verify note is only for a true tie or a document it couldn't
+  read (rule 8 in the skill).
 - Nothing the check leaves for an admin sits unseen (AJ, 2026-12-28, after
   83 items waited two months with none applied): Admin's menu shows a red
   count on Program hubs while anything waits, and each monthly phone
