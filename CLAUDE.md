@@ -22,17 +22,33 @@
   it to admins only (`forViewer` in `src/lib/hubs.ts`).
 - Once a month (the 1st) a scheduled session follows
   `.claude/skills/hub-check/SKILL.md`: it checks every fact in the five hubs
-  against the official sources and leaves each fix, with its source, in
-  Admin → Program hubs → Monthly hub check (AJ, 2026-11-07). It never
-  changes a hub: an admin applies, edits or dismisses each fix, and a
-  dismissed one never comes back. Apply builds the new text with the hub
-  editor's rules (`swapOnce()` in `src/lib/hubCheck.ts`, tested in
-  `tests/hubCheck.test.ts`) and refuses if the hub changed since it was
-  read. The check reads and writes only through the `hub-check` edge
-  function (same key as the sweeps), which calls only `hub_check_state()`
-  and `hub_check_apply()` (`supabase/migrations/20261107_hub_check.sql`);
-  those write only `hub_check_items` and `hub_check_runs`, both in
-  locked-doors' PRIVATE list. Keep it that way.
+  against the official sources (AJ, 2026-11-07). Since 2026-12-28 its fixes
+  go in by themselves (AJ: "I want it to make the changes because it's
+  coming from the official site"): `hub_check_apply_one()` puts a fix into
+  the hub when its source and every link it adds are on the official sites
+  (`hub_check_official()`), the hub editor's rules wouldn't change its
+  wording, and the text it replaces is there exactly once
+  (`supabase/migrations/20261228_hub_check_applies.sql`). Anything else waits
+  for an admin, with the reason. Every change stays in `hub_check_items`
+  with what it replaced and its source; Admin → Program hubs → Monthly hub
+  check lists them with Undo (refuses if that passage was edited since), and
+  the check never makes an undone or dismissed change again. Each run sets
+  `admin_documents.reviewed_on` for the hubs it finished, which the cards
+  and hub pages show as "Last reviewed <date>" (`lastReviewed()` in
+  `src/lib/hubCheck.ts`); there is no "Draft" label. Admin's Apply and Undo
+  use the hub editor's rules (`swapOnce()`, tested in
+  `tests/hubCheck.test.ts`) and refuse if the hub changed since it was read.
+  The check reads and writes only through the `hub-check` edge function
+  (same key as the sweeps), which calls only `hub_check_state()` and
+  `hub_check_apply()`; those write only the hubs' body and `reviewed_on`,
+  `hub_check_items` and `hub_check_runs` (both in locked-doors' PRIVATE
+  list). Keep it that way. A change to the official-site list changes
+  `hub_check_official()` and the skill's list together.
+- Nothing the check leaves for an admin sits unseen (AJ, 2026-12-28, after
+  83 items waited two months with none applied): Admin's menu shows a red
+  count on Program hubs while anything waits, and each monthly phone
+  summary opens with what is still waiting from earlier checks and how old
+  it is.
 - Admins edit hubs themselves in Admin → Program hubs, which applies the two
   rules above and the faemse.org spelling fix on every save
   (`src/lib/hubDraft.ts`, tested in `tests/hubDraft.test.ts`). A change to

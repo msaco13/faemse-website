@@ -9,6 +9,7 @@ import BoardStrip from '../components/BoardStrip';
 import PageHead from '../components/PageHead';
 import { contactPath, resourceCategories } from '../content/data';
 import { useSiteNews } from '../lib/content';
+import { lastReviewed } from '../lib/hubCheck';
 import { useHubList } from '../lib/hubs';
 import type { DirectoryEntry, MyOrganization, Payment, Profile } from '../lib/portal';
 import { dateState, dollars, duesCents, formatDate, graceEnd, inRenewalWindow, overallState, renewalOpens, sortDirectory } from '../lib/portal';
@@ -568,6 +569,7 @@ export default function Members() {
                     <Link key={h.slug} to={`/hubs/${h.slug}`} className="card p-6 border-t-[3px] border-t-brand-gold/70 flex flex-col gap-2 hover:shadow-[0_24px_60px_rgba(10,33,59,.12)] transition-shadow">
                       <b className="text-[18px]">{h.title}</b>
                       {h.summary && <span className="text-muted text-[14px]">{h.summary}</span>}
+                      {lastReviewed(h.reviewed_on) && <span className="text-muted text-[12.5px]">{lastReviewed(h.reviewed_on)}</span>}
                       <span className="text-[13.5px] font-bold text-brand-blue mt-auto"><T id="members.res.open">Open →</T></span>
                     </Link>
                   ))}

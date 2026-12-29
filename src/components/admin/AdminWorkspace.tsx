@@ -63,18 +63,23 @@ export default function AdminWorkspace({ defaultTab = 'inbox' }: { defaultTab?: 
   const [members, setMembers] = useState<Profile[]>([]);
   const [seatsByProfile, setSeatsByProfile] = useState<Map<string, SeatInfo[]>>(new Map());
   const [orgCount, setOrgCount] = useState<number | null>(null);
+  // Monthly hub check items waiting for an admin (fixes it couldn't make by
+  // itself, couldn't-verify notes). Shown in red on "Program hubs" so they
+  // can't sit unseen: 83 waited two months unapplied before 2026-12-28.
+  const [hubWaiting, setHubWaiting] = useState(0);
   const [loadError, setLoadError] = useState('');
   // Bumped after any change so the ledger, organizations and contacts refetch.
   const [refreshKey, setRefreshKey] = useState(0);
   const settings = useSettings();
 
   async function load() {
-    const [apps, mems, msgs, seats, orgs] = await Promise.all([
+    const [apps, mems, msgs, seats, orgs, hubItems] = await Promise.all([
       supabase.from('membership_applications').select('*').order('created_at', { ascending: false }).limit(200),
       supabase.rpc('admin_list_members'),
       supabase.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200),
       supabase.from('organization_members').select('profile_id, organizations(name, expires_at)'),
       supabase.from('organizations').select('id'),
+      supabase.from('hub_check_items').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
     ]);
     if (apps.error || mems.error) {
       setLoadError((apps.error ?? mems.error)?.message ?? 'Could not load admin data.');
@@ -94,6 +99,7 @@ export default function AdminWorkspace({ defaultTab = 'inbox' }: { defaultTab?: 
       setSeatsByProfile(map);
     }
     if (!orgs.error) setOrgCount((orgs.data ?? []).length);
+    if (!hubItems.error) setHubWaiting(hubItems.count ?? 0);
     setRefreshKey((k) => k + 1);
   }
 
@@ -123,7 +129,10 @@ export default function AdminWorkspace({ defaultTab = 'inbox' }: { defaultTab?: 
     inbox: { n: inboxCount, alert: inboxCount > 0 },
     people: { n: members.length },
     orgs: { n: orgCount ?? 0 },
+    hubs: { n: hubWaiting, alert: hubWaiting > 0 },
   };
+  // Inbox and Program hubs show a count only when something is waiting.
+  const onlyWhenWaiting: Tab[] = ['inbox', 'hubs'];
 
   return (
     <div className="card mb-10 border-t-[3px] border-t-brand-red/60 overflow-hidden">
@@ -152,7 +161,7 @@ export default function AdminWorkspace({ defaultTab = 'inbox' }: { defaultTab?: 
                     }`}
                   >
                     {LABEL[t]}
-                    {c && (c.n > 0 || t !== 'inbox') && (
+                    {c && (c.n > 0 || !onlyWhenWaiting.includes(t)) && (
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${c.alert ? 'bg-brand-red text-white' : 'bg-white/15 text-white'}`}>{c.n}</span>
                     )}
                   </button>
@@ -196,7 +205,7 @@ export default function AdminWorkspace({ defaultTab = 'inbox' }: { defaultTab?: 
           <section id="admin-pane-hubs" role="tabpanel" aria-labelledby="admin-tab-hubs" hidden={tab !== 'hubs'}>
             {tab === 'hubs' && (
               <>
-                <HubCheckPanel />
+                <HubCheckPanel onChanged={load} />
                 <HubsEditor />
               </>
             )}

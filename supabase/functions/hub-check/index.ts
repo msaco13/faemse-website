@@ -6,9 +6,12 @@
 //
 //   GET   hub_check_state(): the pause switch, today's Florida date, the five
 //         hubs' text, and everything the check found before.
-//   POST  hub_check_apply(payload): leave proposed fixes and couldn't-verify
-//         notes for an admin. It never changes a hub.
-//         See supabase/migrations/20261107_hub_check.sql.
+//   POST  hub_check_apply(payload): record the fixes and couldn't-verify
+//         notes. Since 2026-12-28 the database puts each fix whose source
+//         and links are on the official sites into the hub as it arrives,
+//         logged with Undo in Admin; the rest wait for an admin.
+//         See supabase/migrations/20261107_hub_check.sql and
+//         20261228_hub_check_applies.sql.
 //
 // The hub text is members-only: this answers only with the sweep key.
 // Deploy with verify_jwt off: the check has no Supabase login; the key is

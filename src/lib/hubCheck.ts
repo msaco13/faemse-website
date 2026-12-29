@@ -1,6 +1,9 @@
-// Applying a monthly hub check fix in the browser (AJ, 2026-11-07): the fix
-// names the exact text now in the hub and its replacement. It applies only
-// if that text appears exactly once, and the result goes through the hub
+// The monthly hub check's fixes (AJ, 2026-11-07; makes them itself since
+// 2026-12-28). A fix names the exact text now in the hub and its
+// replacement. The database puts in the ones from official sources as they
+// arrive (hub_check_apply_one(), supabase/migrations/20261228_hub_check_applies.sql);
+// the rest wait for an admin, who applies them here. Either way the text
+// must appear exactly once, and here the result goes through the hub
 // editor's own rules (cleanHubDraft) before it is saved, the same as any
 // edit in Admin → Program hubs. Undo puts the original text back the same
 // way. Tested in tests/hubCheck.test.ts. The cleanup is passed in (the
@@ -28,4 +31,16 @@ export function swapOnce(body: string, from: string, to: string, clean: Clean): 
   const i = body.indexOf(from);
   const next = clean(body.slice(0, i) + to + body.slice(i + from.length)).body;
   return { body: next, used: clean(to).body };
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// The line on the hub cards and pages: the day the monthly check last went
+// through the hub (admin_documents.reviewed_on, a YYYY-MM-DD date), or null
+// before the first check. Read as a calendar day, so no time zone moves it.
+export function lastReviewed(day: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  if (!m || !month || Number(m[3]) < 1 || Number(m[3]) > 31) return null;
+  return `Last reviewed ${month} ${Number(m[3])}, ${m[1]}`;
 }

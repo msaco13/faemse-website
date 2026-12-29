@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import Markdown from '../components/Markdown';
 import PageHead from '../components/PageHead';
+import { lastReviewed } from '../lib/hubCheck';
 import { forViewer, HUBS_PATH, leaves, parseHub, useHubDoc, useHubList, type Hub, type HubDoc, type HubListing } from '../lib/hubs';
 import { useMemberStatus } from '../lib/useMemberStatus';
 
@@ -66,11 +67,13 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   );
 }
 
-function DraftBadge({ updated }: { updated: string }) {
+// "Last reviewed" is the day the monthly hub check last went through the
+// hub against the official sources (AJ, 2026-12-28: no "Draft" label).
+function ReviewBadge({ doc }: { doc: HubListing }) {
   return (
     <p className="text-[12.5px] text-muted mb-2">
-      <span className="font-bold tracking-[0.08em] uppercase text-brand-goldink bg-[#FBF3D9] px-2 py-0.5 rounded-full mr-2">Draft · members only</span>
-      Updated {fmt(updated)}
+      <span className="font-bold tracking-[0.08em] uppercase text-brand-goldink bg-[#FBF3D9] px-2 py-0.5 rounded-full mr-2">Members only</span>
+      {lastReviewed(doc.reviewed_on) ?? `Updated ${fmt(doc.updated_at)}`}
     </p>
   );
 }
@@ -122,7 +125,7 @@ function HubHome({ doc, hub }: { doc: HubDoc; hub: Hub }) {
   const first = leaves(doc.slug, hub)[0];
   return (
     <>
-      <DraftBadge updated={doc.updated_at} />
+      <ReviewBadge doc={doc} />
       <h2 className="font-disp font-bold uppercase text-[clamp(30px,4vw,44px)] leading-none mb-2">{doc.title}</h2>
       {doc.summary && <p className="text-muted text-[15px] mb-5">{doc.summary}</p>}
       {hub.intro && (
@@ -185,7 +188,7 @@ function SectionPage({ doc, hub, sectionSlug }: { doc: HubDoc; hub: Hub; section
   return (
     <>
       <Crumbs items={[{ label: doc.title, to: `${HUBS_PATH}/${doc.slug}` }, { label: section.title }]} />
-      <DraftBadge updated={doc.updated_at} />
+      <ReviewBadge doc={doc} />
       <h2 className="font-disp font-bold uppercase text-[clamp(28px,3.6vw,40px)] leading-none mb-5">{section.title}</h2>
       {section.intro && (
         <div className="card p-6 md:p-7 mb-6">
@@ -219,7 +222,7 @@ function SubPage({ doc, hub, sectionSlug, subSlug }: { doc: HubDoc; hub: Hub; se
           { label: sub.title },
         ]}
       />
-      <DraftBadge updated={doc.updated_at} />
+      <ReviewBadge doc={doc} />
       <h2 className="font-disp font-bold uppercase text-[clamp(26px,3.2vw,36px)] leading-none mb-5">{sub.title}</h2>
       <article className="card p-6 md:p-8">
         <Markdown source={sub.body} />
