@@ -50,7 +50,7 @@ update public.admin_documents d
  where d.reviewed_on is null
    and (select r.hubs_checked from public.hub_check_runs r order by r.ran_at desc limit 1) >= (select count(*) from public.admin_documents);
 
--- The cards showed each draft's date ("Draft of Oct 6, 2026.") at the end of
+-- The cards showed each draft's date ("Draft of <date>.") at the end of
 -- the summary; "Last reviewed" replaces it (AJ, 2026-12-28).
 update public.admin_documents
    set summary = regexp_replace(summary, '\s*Draft of [A-Z][a-z]+\.? \d{1,2}, \d{4}\.?\s*$', '')
