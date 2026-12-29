@@ -20,7 +20,8 @@ import { slug } from './text';
 // Where the hubs live on the site; the header's "Members only" tab links here.
 export const HUBS_PATH = '/hubs';
 
-export type HubListing = { slug: string; title: string; summary: string; updated_at: string };
+// reviewed_on: the day the monthly hub check last went through it (null before the first).
+export type HubListing = { slug: string; title: string; summary: string; updated_at: string; reviewed_on: string | null };
 export type HubDoc = HubListing & { body: string };
 
 export type Sub = { slug: string; title: string; body: string };
@@ -44,7 +45,7 @@ export function useHubList(enabled: boolean): Load<HubListing[]> {
     let alive = true;
     supabase
       .from('admin_documents')
-      .select('slug,title,summary,updated_at')
+      .select('slug,title,summary,updated_at,reviewed_on')
       .order('sort_order', { ascending: true })
       .then(({ data, error }) => {
         if (!alive) return;
@@ -76,7 +77,7 @@ export function useHubDoc(hubSlug: string, enabled: boolean): Load<HubDoc> {
     let alive = true;
     supabase
       .from('admin_documents')
-      .select('slug,title,summary,updated_at,body')
+      .select('slug,title,summary,updated_at,reviewed_on,body')
       .eq('slug', hubSlug)
       .maybeSingle()
       .then(({ data, error }) => {

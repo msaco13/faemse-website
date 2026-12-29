@@ -4,14 +4,17 @@ import { cleanHubDraft } from '../../lib/hubDraft';
 import { fetchSettings, saveSettings } from '../../lib/settings';
 import { supabase } from '../../lib/supabase';
 
-// Admin → Program hubs → Monthly hub check (AJ, 2026-11-07). On the 1st of
-// each month the check (.claude/skills/hub-check) compares the five hubs
-// with the official sources and leaves each fix here with its source. It
-// never changes a hub: an admin applies a fix (as is or edited), or
-// dismisses it, and the check never proposes a dismissed one again. Apply
-// builds the new text with the hub editor's rules (swapOnce →
-// cleanHubDraft) and saves only if the hub hasn't changed since it was
-// read. An applied fix can be undone the same way.
+// Admin → Program hubs → Monthly hub check (AJ, 2026-11-07; makes its
+// changes itself since 2026-12-28). On the 1st of each month the check
+// (.claude/skills/hub-check) compares the five hubs with the official
+// sources. The database puts in each fix whose source and links are on the
+// official sites (hub_check_apply_one()); every change is listed here with
+// what it replaced and its source, and Undo puts the old text back (it
+// refuses if that passage was edited since). The check never makes an
+// undone or dismissed change again. A fix it couldn't make by itself waits
+// here: an admin applies it (as is or edited) or dismisses it. Apply and
+// Undo build the new text with the hub editor's rules (swapOnce →
+// cleanHubDraft) and save only if the hub hasn't changed since it was read.
 
 type Item = {
   id: string;
@@ -22,13 +25,28 @@ type Item = {
   find_text: string | null;
   replace_text: string | null;
   applied_text: string | null;
+  applied_by: 'check' | 'admin' | null;
+  held_because: string | null;
   source_url: string;
   status: 'waiting' | 'applied' | 'dismissed' | 'stale' | 'undone';
   found_on: string;
   decided_on: string | null;
 };
 
-type Run = { ran_at: string; hubs_checked: number; facts_checked: number; proposed: number; unverified: number; skipped: number; notes: string };
+type Run = {
+  ran_at: string;
+  hubs_checked: number;
+  facts_checked: number;
+  proposed: number;
+  applied: number;
+  held: number;
+  unverified: number;
+  skipped: number;
+  notes: string;
+};
+
+// How many changes the list shows before "Show all".
+const RECENT = 10;
 
 const KIND: Record<string, [string, string]> = {
   rule: ['State rule', 'text-[#B8232D] bg-[#FDEAEB]'],
@@ -61,12 +79,13 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
   const [stale, setStale] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   async function load() {
     const [i, r, h] = await Promise.all([
       supabase
         .from('hub_check_items')
-        .select('id, hub_slug, section, kind, why, find_text, replace_text, applied_text, source_url, status, found_on, decided_on')
+        .select('id, hub_slug, section, kind, why, find_text, replace_text, applied_text, applied_by, held_because, source_url, status, found_on, decided_on')
         .in('status', ['waiting', 'applied'])
         .order('created_at', { ascending: true }),
       supabase.from('hub_check_runs').select('*').order('ran_at', { ascending: false }).limit(1),
@@ -128,7 +147,7 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
       return;
     }
     setEditing(null);
-    setNote(`Applied to the ${titles[item.hub_slug] ?? item.hub_slug}. Undo is under "Applied".`);
+    setNote(`Applied to the ${titles[item.hub_slug] ?? item.hub_slug}. Undo is under "Changes made".`);
     await load();
     onChanged?.();
   }
@@ -143,7 +162,7 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
       setErr(problem);
       return;
     }
-    setNote(`Undone: the ${titles[item.hub_slug] ?? item.hub_slug} is back the way it was.`);
+    setNote(`Undone: the ${titles[item.hub_slug] ?? item.hub_slug} is back the way it was. The check won't make this change again.`);
     await load();
     onChanged?.();
   }
@@ -161,11 +180,16 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
     }
     setNote(status === 'dismissed' ? "Dismissed. The check won't propose it again." : 'Marked as no longer fitting the hub.');
     setItems((xs) => (xs ?? []).filter((x) => x.id !== item.id));
+    onChanged?.();
   }
 
   const fixes = (items ?? []).filter((i) => i.status === 'waiting' && i.kind !== 'unverified');
   const notes = (items ?? []).filter((i) => i.status === 'waiting' && i.kind === 'unverified');
-  const applied = (items ?? []).filter((i) => i.status === 'applied');
+  // Newest first: the change log.
+  const applied = (items ?? [])
+    .filter((i) => i.status === 'applied')
+    .sort((a, b) => (b.decided_on ?? '').localeCompare(a.decided_on ?? '') || b.found_on.localeCompare(a.found_on));
+  const shown = showAll ? applied : applied.slice(0, RECENT);
   const pill = 'rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-bold disabled:opacity-60';
 
   return (
@@ -178,8 +202,10 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
           <p className="text-muted text-[13.5px] max-w-[76ch] mt-1">
             On the 1st of each month the check compares every rule citation, standard, fee, deadline, form number and link in
             the five hubs with the official sources: CoAEMSP, CAAHEP, the National Registry, Florida DOH, flrules.org and the
-            Florida DOE paramedic framework. It never changes a hub. Each fix waits here with its source until you apply, edit
-            or dismiss it. While held, it changes nothing.
+            Florida DOE paramedic framework, and makes each fix itself when its source and links are on those official sites.
+            Every change is listed below with what it replaced and where it came from; Undo puts the old text back, and the
+            check never makes an undone change again. Anything it couldn't change by itself waits for you. While held, it
+            changes nothing.
           </p>
         </div>
         <button
@@ -217,14 +243,24 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
               Last check:{' '}
               {new Date(run.ran_at).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.
             </b>{' '}
-            {run.hubs_checked} hub{run.hubs_checked === 1 ? '' : 's'}, {run.facts_checked} facts checked: <b>{run.proposed} fixes proposed</b>,{' '}
+            {run.hubs_checked} hub{run.hubs_checked === 1 ? '' : 's'}, {run.facts_checked} facts checked:{' '}
+            {run.applied + run.held === run.proposed ? (
+              <>
+                <b>
+                  {run.applied} change{run.applied === 1 ? '' : 's'} made
+                </b>
+                , {run.held} left for you,
+              </>
+            ) : (
+              <b>{run.proposed} fixes found,</b>
+            )}{' '}
             {run.unverified} couldn&apos;t be verified.
             {run.notes && <span className="block text-muted mt-1">{run.notes}</span>}
           </>
         )}
       </div>
 
-      <h3 className="font-disp font-bold uppercase text-[17px] tracking-[0.06em] mb-2">Proposed fixes ({fixes.length})</h3>
+      <h3 className="font-disp font-bold uppercase text-[17px] tracking-[0.06em] mb-2">Waiting for you ({fixes.length})</h3>
       {items === null ? null : fixes.length === 0 ? (
         <p className="text-muted text-[14px] mb-5">Nothing waiting.</p>
       ) : (
@@ -237,6 +273,7 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
                 {it.section && <span className="text-muted text-[13px]">· {it.section}</span>}
               </div>
               <p className="text-[14px]">{it.why}</p>
+              {it.held_because && <p className="text-[13px] font-semibold text-brand-goldink">{it.held_because}</p>}
               <div className="grid md:grid-cols-2 gap-2.5">
                 <div className="rounded-lg bg-[#FDEAEB] px-3 py-2.5 text-[13.5px]">
                   <span className="block text-[11px] font-bold tracking-[0.1em] uppercase text-muted mb-1">Now in the hub</span>
@@ -333,25 +370,57 @@ export default function HubCheckPanel({ onChanged }: { onChanged?: () => void })
         </ul>
       )}
 
-      <h3 className="font-disp font-bold uppercase text-[17px] tracking-[0.06em] mb-2">Applied ({applied.length})</h3>
+      <h3 className="font-disp font-bold uppercase text-[17px] tracking-[0.06em] mb-2">Changes made ({applied.length})</h3>
       {items === null ? null : applied.length === 0 ? (
         <p className="text-muted text-[14px]">None yet.</p>
       ) : (
-        <ul className="border border-line rounded-xl divide-y divide-line">
-          {applied.map((it) => (
-            <li key={it.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
-              <div className="flex-1 min-w-[220px] text-[13.5px]">
-                <b>{titles[it.hub_slug] ?? it.hub_slug}</b>
-                {it.section && <span className="text-muted"> · {it.section}</span>}
-                <span className="block mt-0.5 whitespace-pre-wrap">{it.applied_text ?? it.replace_text}</span>
-                <span className="block text-muted text-[12.5px]">Applied {it.decided_on ? short(it.decided_on) : ''}</span>
-              </div>
-              <button type="button" disabled={busy === it.id} onClick={() => undo(it)} className={`${pill} hover:border-ink`}>
-                Undo
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="grid gap-3">
+            {shown.map((it) => (
+              <li key={it.id} className="border border-line rounded-xl p-4 grid gap-2.5">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <span className={`text-[11px] font-bold tracking-[0.08em] uppercase px-2 py-0.5 rounded-full ${KIND[it.kind]?.[1] ?? ''}`}>{KIND[it.kind]?.[0] ?? it.kind}</span>
+                  <b className="text-[14.5px]">{titles[it.hub_slug] ?? it.hub_slug}</b>
+                  {it.section && <span className="text-muted text-[13px]">· {it.section}</span>}
+                </div>
+                <p className="text-[14px]">{it.why}</p>
+                <div className="grid md:grid-cols-2 gap-2.5">
+                  <div className="rounded-lg bg-paper px-3 py-2.5 text-[13.5px]">
+                    <span className="block text-[11px] font-bold tracking-[0.1em] uppercase text-muted mb-1">Before</span>
+                    <span className="whitespace-pre-wrap text-muted">{it.find_text}</span>
+                  </div>
+                  <div className="rounded-lg bg-[#E2F7EC] px-3 py-2.5 text-[13.5px]">
+                    <span className="block text-[11px] font-bold tracking-[0.1em] uppercase text-muted mb-1">Now</span>
+                    <span className="whitespace-pre-wrap">{it.applied_text ?? it.replace_text}</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="flex-1 min-w-[220px] text-[12.5px] text-muted">
+                    {it.source_url && (
+                      <>
+                        Source:{' '}
+                        <a href={it.source_url} target="_blank" rel="noreferrer" className="text-brand-blue font-semibold hover:underline">
+                          {host(it.source_url)}
+                        </a>
+                        , read {short(it.found_on)}.{' '}
+                      </>
+                    )}
+                    {it.applied_by === 'admin' ? 'Applied by an admin' : 'Made by the check'}
+                    {it.decided_on ? ` ${short(it.decided_on)}` : ''}.
+                  </span>
+                  <button type="button" disabled={busy === it.id} onClick={() => undo(it)} className={`${pill} hover:border-ink`}>
+                    Undo
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {applied.length > RECENT && (
+            <button type="button" onClick={() => setShowAll((x) => !x)} className={`${pill} mt-3 hover:border-ink`}>
+              {showAll ? `Show the ${RECENT} most recent` : `Show all ${applied.length}`}
+            </button>
+          )}
+        </>
       )}
     </section>
   );

@@ -4,7 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanHubDraft } from '../src/lib/hubDraft.ts';
-import { countOf, swapOnce as swap } from '../src/lib/hubCheck.ts';
+import { countOf, lastReviewed, swapOnce as swap } from '../src/lib/hubCheck.ts';
 
 const swapOnce = (body: string, from: string, to: string) => swap(body, from, to, cleanHubDraft);
 
@@ -41,5 +41,19 @@ describe('monthly hub check fixes', () => {
     assert.match((swapOnce(hub, 'Not in the hub', 'x') as { problem: string }).problem, /no longer in the hub/);
     assert.match((swapOnce(hub + 'May 15, 2026', 'May 15, 2026', 'x') as { problem: string }).problem, /more than once/);
     assert.match((swapOnce(hub, 'May 15, 2026', '   ') as { problem: string }).problem, /empty/);
+  });
+});
+
+describe('"Last reviewed" on the hub cards and pages', () => {
+  it('reads the check day as a calendar day', () => {
+    assert.equal(lastReviewed('2026-12-01'), 'Last reviewed December 1, 2026');
+    assert.equal(lastReviewed('2027-01-31'), 'Last reviewed January 31, 2027');
+  });
+  it('says nothing before the first check or for a bad date', () => {
+    assert.equal(lastReviewed(null), null);
+    assert.equal(lastReviewed(undefined), null);
+    assert.equal(lastReviewed(''), null);
+    assert.equal(lastReviewed('2026-13-01'), null);
+    assert.equal(lastReviewed('2026-12-01T00:00:00Z'), null);
   });
 });

@@ -7,7 +7,7 @@ import SponsorBand from '../components/SponsorBand';
 import Seal from '../components/Seal';
 import PulseDivider from '../components/PulseDivider';
 import Reveal from '../components/Reveal';
-import { CONTENT_VERIFIED, honors, presidentMessage, tiers } from '../content/data';
+import { CONTENT_VERIFIED, homeReasons, honors, memberResources, presidentMessage, tiers } from '../content/data';
 import BoardStrip from '../components/BoardStrip';
 import { useSiteNews } from '../lib/content';
 import { backgroundEmbedUrl, isVideoFile, useSpotlights, type Spotlight } from '../lib/postings';
@@ -320,7 +320,7 @@ export default function Home() {
             {[
               {
                 title: 'A statewide bench',
-                text: 'Trade playbooks with educators from every county and program type — through the Q&A archive, teaching videos, workshops, and statewide meetings.',
+                text: homeReasons(memberResources).bench,
                 to: '/events',
                 cta: 'Meet the network',
               },
@@ -332,7 +332,7 @@ export default function Home() {
               },
               {
                 title: 'A seat at the table',
-                text: "Vote in elections, serve on committees, and put your program's perspective into the state conversations that shape EMS education policy.",
+                text: homeReasons(memberResources).seat,
                 to: '/membership',
                 cta: 'Get a vote',
               },
