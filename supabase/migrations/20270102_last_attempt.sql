@@ -4,8 +4,8 @@
 -- the paid-through date: the first day the 90-day grace window (bylaws 2.05)
 -- is over, so the email can truthfully say member access has ended.
 --
--- NOT APPLIED until AJ approves the pull request. Apply this before deploying
--- the function.
+-- Applied to the FAEMSE WEBSITE project on 2027-01-02; kept as the source of
+-- record.
 
 -- -91 = 91 days after expiration. The unique constraints on reminder_log then
 -- guarantee one per member or organization per paid-through date.
