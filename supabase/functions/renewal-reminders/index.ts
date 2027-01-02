@@ -1,4 +1,6 @@
-// Renewal reminders at 90, 60, 30, and 7 days before membership expiration.
+// Renewal reminders at 90, 60, 30, and 7 days before membership expiration,
+// and one last-attempt email 91 days after it to anyone who hasn't renewed
+// (AJ, 2027-01-02; lastAttempt.ts and supabase/migrations/20270102_last_attempt.sql).
 //
 // Runs daily from a pg_cron job (supabase/migrations/20260914_renewals.sql):
 // idempotent — reminder_log's unique constraints guarantee each member and
@@ -14,7 +16,8 @@
 // The board can hold all reminders with the "Renewal reminders" switch in
 // the portal (site_settings.reminders_paused). Held reminders are not sent
 // later: a member 30 days out when the switch flips back on gets the 30-day
-// reminder that day and the 7-day one on time.
+// reminder that day and the 7-day one on time. The last-attempt email has a
+// week to go out (91 to 97 days after), so a shorter hold only delays it.
 //
 // Setup (one time, in the Supabase dashboard):
 //   1. Create a Resend account (resend.com) and verify the faemse.org domain
@@ -31,6 +34,7 @@
 // (by member or organization id), which only project admins can read.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { LAST_ATTEMPT, lastAttemptEmail, type Lapsed } from './lastAttempt.ts';
 
 function jwtRole(auth: string): string {
   try {
@@ -90,8 +94,8 @@ function howToRenew(onlineDues: boolean): string[] {
         RENEW_FORM,
       ]
     : [
-        'Renewing takes a couple of minutes and keeps your access to the Q&A archive,',
-        'teaching videos, member library, and directory:',
+        'Renewing takes a couple of minutes and keeps your access to the program hubs,',
+        'the job board, and the member directory:',
         '',
         RENEW_FORM,
       ];
@@ -127,12 +131,13 @@ Deno.serve(async (req) => {
     subject: string,
     body: string,
   ) {
+    const what = claim.days_before < 0 ? 'last-attempt email' : `${claim.days_before}-day reminder`;
     const who = claim.profile_id ? `member ${claim.profile_id}` : `organization ${claim.organization_id}`;
     const { error: logError } = await supabase.from('reminder_log').insert(claim);
     if (logError) return; // already sent (unique violation) or transient — skip
     if (!resendKey) {
       counts.skipped++;
-      console.log(`RESEND_API_KEY not set: ${claim.days_before}-day reminder for ${who} not sent`);
+      console.log(`RESEND_API_KEY not set: ${what} for ${who} not sent`);
       await supabase.from('reminder_log').delete().match(claim);
       return;
     }
@@ -142,9 +147,9 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ from: FROM, to, subject, text: body, ...(replyTo.length ? { reply_to: replyTo } : {}) }),
     });
     if (!resp.ok) {
-      await supabase.from('reminder_log').delete().match(claim); // retry tomorrow
+      await supabase.from('reminder_log').delete().match(claim); // not sent, so not logged; the last-attempt email tries again tomorrow
       counts.failed++;
-      console.error(`Resend refused (${resp.status}) the ${claim.days_before}-day reminder for ${who}; it retries tomorrow`);
+      console.error(`Resend refused (${resp.status}) the ${what} for ${who}`);
     } else {
       counts.sent++;
     }
@@ -205,8 +210,8 @@ Deno.serve(async (req) => {
         '',
         `${o.name}'s ${o.kind} membership in FAEMSE expires on ${when} — ${left} from now.`,
         '',
-        'Renewing keeps every representative’s access to the Q&A archive, teaching videos,',
-        'member library, and directory. Renew on the membership form: choose "I\'m renewing",',
+        'Renewing keeps every representative’s access to the program hubs, the job board,',
+        'and the member directory. Renew on the membership form: choose "I\'m renewing",',
         'pick your membership type, enter the organization name, and list the people you',
         `want seated this year, up to ${o.kind === 'corporate' ? 'two' : 'four'} plus you. They do not have to be the same people`,
         'as last year.',
@@ -218,6 +223,22 @@ Deno.serve(async (req) => {
         '— The FAEMSE board',
       ].join('\n');
       await send({ organization_id: o.id, expires_at: o.expires_at, days_before: days }, to, subjectFor(days, `${o.name}'s FAEMSE membership`), body);
+    }
+  }
+
+  // Lapsed, and never renewed: one last email. The database decides who.
+  const { data: lapsed, error: lapsedErr } = await supabase.rpc('lapsed_last_attempt');
+  if (lapsedErr) {
+    counts.errors++;
+    console.error(`last-attempt query failed: ${lapsedErr.message}`);
+  }
+  const gone = (lapsed ?? []) as Lapsed[];
+  if (gone.length > 0) {
+    const { data: inv } = await supabase.from('invoice_settings').select('address').eq('id', 1).maybeSingle();
+    for (const r of gone) {
+      const { subject, text } = lastAttemptEmail(r, String(inv?.address ?? ''));
+      const key = r.target === 'member' ? { profile_id: r.id } : { organization_id: r.id };
+      await send({ ...key, expires_at: r.expires_at, days_before: LAST_ATTEMPT }, r.emails, subject, text);
     }
   }
 
