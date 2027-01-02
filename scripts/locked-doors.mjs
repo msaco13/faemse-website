@@ -56,6 +56,7 @@ const PRIVATE = [
   ['admin payment list', 'rpc/admin_list_payments'],
   ['listserv emails', 'rpc/get_listserv'],
   ['announcement recipients', 'rpc/announcement_recipients'],
+  ['lapsed members due a last email', 'rpc/lapsed_last_attempt'],
   ['voting roll', 'rpc/get_voting_roll'],
   ['member directory', 'rpc/get_directory'],
   ['job sweep state', 'rpc/job_sweep_state'],

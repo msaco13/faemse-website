@@ -143,6 +143,22 @@
   `tests/membership.test.ts`), `stripe-webhook` and `renewal-reminders`. A
   change to a seat count changes all four.
 
+## Last-attempt email to lapsed members (AJ, 2027-01-02)
+
+- Anyone, person or organization, who still hasn't renewed gets one last
+  email 91 days after the paid-through date: about 3 months, and the first
+  day the 90-day grace window is over, because the email says member access
+  has ended. The daily `renewal-reminders` job sends it, once
+  (`reminder_log.days_before` = -91), and the Renewal reminder emails switch
+  holds it too. `lapsed_last_attempt()` decides who and leaves out honorary
+  members, people seated by a current organization and people paid up on
+  another record (`supabase/migrations/20270102_last_attempt.sql`, in
+  locked-doors' PRIVATE list). It looks back one week only, so a failed send
+  is tried again and old records are never emailed.
+- The wording is in `supabase/functions/renewal-reminders/lastAttempt.ts`,
+  tested in `tests/lastAttempt.test.ts`. A change to the grace window or a
+  seat count changes it too.
+
 ## Editors never save a record that didn't load
 
 - The hub editor and the member profile form show their fields, and Save

@@ -172,7 +172,7 @@ association's Supabase organization.
   (paste it once into the dashboard SQL Editor; until then the edit bar shows
   setup instructions instead of failing).
 - `reminder_log` — service-role-only record of which renewal reminder
-  (90/60/30/7 days) went to whom, so the daily job never double-sends.
+  (90/60/30/7 days before, -91 for the last attempt after) went to whom, so the daily job never double-sends.
 - `membership_payments` — the dues ledger: one row per payment with method,
   amount, and the paid-through date before and after. Members read their own
   rows, admins read all; writes only through `extend_membership()` (Stripe
@@ -282,7 +282,13 @@ applied 2026-09-14):
   it within seconds of returning. With it off, the card and the
   renewal-due/lapsed banners point to the renewal form instead.
 
-#### Renewal reminder emails (90/60/30/7 days)
+#### Renewal reminder emails (90/60/30/7 days, and a last attempt)
+
+Since January 2027 the same job also sends one last-attempt email 91 days
+after the paid-through date (the day after the 90-day grace window) to
+anyone who hasn't renewed. Who gets it: `lapsed_last_attempt()` in
+`supabase/migrations/20270102_last_attempt.sql`; the wording:
+`supabase/functions/renewal-reminders/lastAttempt.ts`.
 
 `supabase/functions/renewal-reminders/` emails members before their
 expiration date; a `pg_cron` job (`renewal-reminders-daily`, 12:00 UTC)

@@ -156,7 +156,8 @@ export function RemindersSwitch() {
         <b className="block text-[14.5px]">Renewal reminder emails</b>
         <p className="text-muted text-[13.5px] mt-1 max-w-[70ch]">
           When running, members get an email 90, 60, 30, and 7 days before their paid-through date; for an
-          organization the email goes to its coordinator and billing contact. Each reminder is sent at most once.
+          organization the email goes to its coordinator and billing contact. Anyone who still hasn&apos;t renewed
+          gets one last email 91 days after that date, when member access ends. Each email is sent at most once.
           While held, nothing goes out, and a held reminder is not sent later — someone 30 days out when this is
           switched back on gets the 30-day email that day and the 7-day one on time.
         </p>
